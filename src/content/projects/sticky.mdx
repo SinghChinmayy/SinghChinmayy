@@ -1,0 +1,61 @@
+---
+title: Sticky
+role: Co-founder
+year: 2026
+teamSize: 2
+outcomeSummary: >-
+  A desktop companion that acts out explanations: ask about text, a PDF, code, a
+  web page or a circled part of your screen, and a stickman answers beside you or
+  teaches it on an animated whiteboard. An early-stage startup I co-founded.
+overview: >-
+  Sticky is a stickman that lives on your desktop. Select text, drop in a file or
+  URL, open a PDF in its reader, or circle part of the screen, and ask a
+  question. Short questions get a short answer next to the character; bigger ones
+  become a lesson on a whiteboard, with animated objects, pause, replay and
+  follow-up questions. It remembers what you already know and adjusts the depth.
+problem: >-
+  Explanations usually arrive as walls of text in a separate window. Sticky
+  explains things where you are already reading, and shows them instead of only
+  telling them.
+constraints:
+  - >-
+    AI requests run through the user's own installed Claude Code or Codex CLI,
+    not a hosted backend
+  - Optional speech runs locally, so voice works without sending audio anywhere
+approach: >-
+  An Electron app with a live canvas engine: the AI returns a stream of short
+  action lines, which a step queue plays as stickman moves, whiteboard objects,
+  notes and pictures. Lessons are cached locally so they can be replayed without
+  a new AI call.
+keyDecisions:
+  - decision: Generate lessons as action lines, not finished video or images
+    reasoning: >-
+      Lines stream in and start playing quickly, can be replayed from cache, and
+      let the app pause a lesson for a follow-up question and resume it.
+techStack:
+  - Electron
+  - JavaScript
+  - Canvas
+  - Claude Code CLI
+  - Codex CLI
+  - Kokoro (local text to speech)
+  - PDF.js
+impact:
+  qualitative: >-
+    A working development build used on macOS and Ubuntu. It is not a packaged
+    release yet, and the source is private.
+limitations:
+  - Not yet a packaged or signed release
+  - Platform testing is incomplete, and the source is private
+learnings:
+  - >-
+    Streaming small, replayable steps makes AI output feel fast and easy to
+    interrupt
+featured: false
+status: ongoing
+order: 0.4
+links:
+  - label: Website
+    url: https://sticky.chinmaysingh.me
+relatedProjects: []
+---

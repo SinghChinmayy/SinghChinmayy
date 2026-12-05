@@ -49,6 +49,14 @@ A macOS menu bar app that makes the Magic Mouse surface work like a small trackp
 
 `Swift` `AppKit` `SwiftUI` `Core Graphics` `Swift Testing`
 
+### Sticky
+
+[Project page](https://chinmaysingh.me/projects/sticky) · [website](https://sticky.chinmaysingh.me)
+
+A desktop companion I co-founded: ask about text, a PDF, code, a web page or a circled part of the screen, and a stickman answers beside you or acts the explanation out on an animated whiteboard. An Electron app that streams lessons as short action lines through the user's own Claude Code or Codex CLI, with optional local speech. Early stage; the source is private.
+
+`Electron` `JavaScript` `Canvas` `Claude Code` `Codex`
+
 ### Nextpage
 
 [Case study](https://chinmaysingh.me/projects/nextpage-journal) · [source](https://github.com/SinghChinmayy/ai-journal)
