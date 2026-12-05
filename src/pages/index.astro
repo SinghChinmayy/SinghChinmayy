@@ -7,6 +7,7 @@ import ProjectIndexItem from '../components/ProjectIndexItem.astro';
 import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
 import profilePic from '../assets/images/profilePic.png';
+import stickyPreview from '../assets/images/sticky-preview.jpg';
 import { siteConfig } from '../data/index';
 import awsBadge from '../assets/Certifications/AWS/aws-academy-graduate-cloud-foundations-training-bad.png';
 import awsCertificate from '../assets/Certifications/AWS/AWS_Academy_Graduate___Cloud_Foundations___Training_Badge_Badge20260716-8-2s66j3.pdf';
@@ -30,17 +31,27 @@ import bootDevPython from '../assets/Certifications/boot.dev/bdeedf6a-e1ef-4174-
 
 const projects = await getCollection('projects');
 const featuredProjects = projects.filter((project) => project.data.featured).sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)).slice(0, 3);
-const currentProject = featuredProjects[0];
+const currentProject = projects.find((project) => project.data.current) ?? featuredProjects[0];
+const currentPreviews: Record<string, { src: ImageMetadata; alt: string }> = {
+  sticky: { src: stickyPreview, alt: 'Sticky explaining how the heart works: the stickman points at a circled diagram on a search results page, with labels for each chamber.' },
+};
+const currentPreview = currentProject ? currentPreviews[currentProject.id] : undefined;
+const currentSite = currentProject?.data.links?.find(({ url }) => /^https?:\/\//.test(url));
 const allPosts = (await getCollection('writing', ({ data }) => data.draft !== true)).sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
 const posts = allPosts.slice(0, 3);
 const numbers = [
-  { value: String(projects.length), label: 'documented project case studies' },
-  { value: '221', label: 'automated tests in my latest full-stack build' },
-  { value: String(allPosts.length), label: 'published technical articles' },
+  { value: String(projects.length), label: 'project case studies' },
+  { value: '221', label: 'tests in my latest full-stack build' },
+  { value: String(allPosts.length), label: 'technical articles' },
 ];
 const githubProfile = siteConfig.social.find(({ platform }) => platform === 'github')?.url ?? 'https://github.com/SinghChinmayy';
 const githubUsername = githubProfile.split('/').filter(Boolean).pop() ?? 'SinghChinmayy';
-const shorten = (text: string, maxLength = 180) => text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
+const shorten = (text: string, maxLength = 180) => {
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.–—-]+$/, '')}…`;
+};
 const techIcons: Record<string, string> = {
   Go: 'go', Python: 'python', Flutter: 'flutter', Dart: 'dart', PostgreSQL: 'postgresql',
   Supabase: 'supabase', SQLite: 'sqlite', 'Supabase (Auth + Postgres)': 'supabase', 'drift / SQLite': 'sqlite', Provider: 'flutter',
@@ -128,10 +139,10 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
     <div class="hero-shell">
       <section class="hero">
         <div class="hero-left">
-          <p class="eyebrow">Software Engineer · Backend &amp; Infrastructure</p>
+          <p class="eyebrow"><span class="eyebrow-role">Software Engineer · </span>Backend &amp; Infrastructure</p>
           <h1>Reliable backend systems, built test-first.</h1>
           <p class="hero-sub">I’m Chinmay Singh, a Computer Science (AI) student at Manipal Institute of Technology. I design and build APIs, data pipelines, and infrastructure tooling, treating tests, CI, and documentation as part of the work.</p>
-          <p class="hero-personal">Open to early-career software engineering opportunities in backend, platform, and infrastructure engineering.</p>
+          <p class="hero-status"><span class="status-dot" aria-hidden="true"></span>Open to early-career roles in backend, platform, and infrastructure</p>
           <div class="hero-cta"><a href="/projects" class="btn-primary">View projects <span aria-hidden="true">→</span></a><a href="/resume" class="btn-secondary">Resume</a><a class="profile-link btn-secondary" href={githubProfile} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></div>
         </div>
         <figure class="hero-portrait">
@@ -140,25 +151,33 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
             alt="Portrait of Chinmay Singh"
             formats={['avif', 'webp']}
             fallbackFormat="jpeg"
-            widths={[176, 288, 368]}
-            sizes="(min-width: 900px) 288px, 176px"
+            widths={[96, 192, 288, 368]}
+            sizes="(min-width: 900px) 288px, 96px"
             width={368}
             height={460}
             loading="eager"
             fetchpriority="high"
             decoding="async"
           />
-          <figcaption>{siteConfig.author.name} · {siteConfig.author.location}</figcaption>
+          <figcaption><span class="portrait-name">{siteConfig.author.name}</span><span class="portrait-place">{siteConfig.author.location}</span></figcaption>
         </figure>
       </section>
     </div>
 
-    {currentProject && <a href={`/projects/${currentProject.id}`} class="now-building">
-      <span class="now-label"><span class="now-dot" aria-hidden="true"></span>Currently building</span>
-      <span class="now-title">{currentProject.data.title}</span>
-      <span class="now-description">{currentProject.data.nowBuilding ?? currentProject.data.outcomeSummary}</span>
-      <span class="now-link">Read the case study <span aria-hidden="true">→</span></span>
-    </a>}
+    {currentProject && <section class:list={['now-building', { 'has-media': currentPreview }]} aria-labelledby="now-heading">
+      {currentPreview && <a class="now-media" href={currentSite?.url ?? `/projects/${currentProject.id}`} tabindex="-1" aria-hidden="true" {...(currentSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+        <Picture src={currentPreview.src} alt={currentPreview.alt} formats={['avif', 'webp']} widths={[360, 560, 720]} sizes="(min-width: 768px) 360px, calc(100vw - 2rem)" loading="lazy" decoding="async" />
+      </a>}
+      <div class="now-body">
+        <p class="now-label"><span class="now-dot" aria-hidden="true"></span>Currently building</p>
+        <h2 class="now-title" id="now-heading"><a href={`/projects/${currentProject.id}`}>{currentProject.data.title}</a></h2>
+        <p class="now-description">{currentProject.data.nowBuilding ?? currentProject.data.outcomeSummary}</p>
+        <div class="now-links">
+          <a href={`/projects/${currentProject.id}`}>About the project <span aria-hidden="true">→</span></a>
+          {currentSite && <a href={currentSite.url} target="_blank" rel="noopener noreferrer">Visit {currentSite.url.replace(/^https?:\/\//, '').replace(/\/$/, '')} <span aria-hidden="true">↗</span></a>}
+        </div>
+      </div>
+    </section>}
 
     <section class="about-section" aria-labelledby="about-heading">
       <div class="section-header"><p class="section-kicker">About</p></div>
@@ -166,7 +185,6 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
       <div class="about-copy">
         <h2 id="about-heading">Backend engineering with a focus on reliability.</h2>
         <p>I’m a software engineer focused on backend development and infrastructure. I start from a clear model of the data and its failure modes, and I build systems that leave evidence behind: tests, logs, metrics, and a written record of each design decision.</p>
-        <p>My work spans API design and persistence, offline-first data synchronization, fault injection on microservices, and test-driven development with AI coding agents. Every project is documented as a case study covering its constraints, trade-offs, and current state.</p>
         <p class="about-exploring"><span>Currently exploring</span> Go services, observability with Prometheus and OpenTelemetry, and reliable data synchronization.</p>
       </div>
       </div>
@@ -193,10 +211,10 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
           number={String(index + 1).padStart(2, '0')}
           title={project.data.title}
           slug={project.id}
-          summary={shorten(project.data.outcomeSummary, 220)}
+          summary={shorten(project.data.outcomeSummary, 170)}
           year={project.data.year}
           status={project.data.status}
-          techStack={project.data.techStack}
+          techStack={project.data.techStack.length > 5 ? [...project.data.techStack.slice(0, 4), `+${project.data.techStack.length - 4} more`] : project.data.techStack}
         />)}
       </div>
     </section>
@@ -392,7 +410,6 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
     text-underline-offset: 3px;
   }
 
-  .hero-cta,
   .cta-buttons {
     display: flex;
     flex-wrap: wrap;
@@ -400,11 +417,31 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
     gap: 0.75rem;
   }
 
+  /* Phones: one full-width primary action, two secondary actions side by side. */
+  .hero-cta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .hero-cta .btn-primary {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 600px) {
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+  }
+
   /* ---------- Hero ---------- */
   .hero {
     display: grid;
-    gap: 2.5rem;
-    padding: clamp(2rem, 6vw, 3.5rem) 0 clamp(1rem, 3vw, 1.5rem);
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 6vw, 3.5rem) 0 clamp(1rem, 3vw, 1.5rem);
   }
 
   .hero-left {
@@ -413,45 +450,117 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
 
   .hero h1 {
     max-width: 20ch;
-    margin: 0.875rem 0 1rem;
-    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    margin: 0.75rem 0 1rem;
+    font-size: clamp(2.125rem, 4.5vw, 3.25rem);
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.02em;
   }
 
-  .hero-personal {
-    max-width: 36rem;
-    margin-bottom: 1.75rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    line-height: 1.6;
+  /* Phones: the byline above already says who; keep the eyebrow to one line. */
+  .eyebrow-role {
+    display: none;
   }
 
+  @media (min-width: 600px) {
+    .eyebrow-role {
+      display: inline;
+    }
+  }
+
+  /* Availability line: small sans text with a status dot. */
+  .hero-status {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    max-width: 36rem;
+    margin: 0 0 1.5rem;
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .status-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #30a46c;
+    transform: translateY(-0.05rem);
+  }
+
+  /* Phones: the portrait is a compact byline above the headline, not a large
+     photo below the buttons. Wide screens: a full portrait in the right column. */
   .hero-portrait {
-    width: min(100%, 11rem);
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    order: -1;
     margin: 0;
+  }
+
+  .hero-portrait :global(picture) {
+    flex: none;
+  }
+
+  .hero-portrait img {
+    display: block;
+    width: 4rem;
+    height: 4rem;
+    object-fit: cover;
+    object-position: 50% 30%;
+    border-radius: 50%;
+  }
+
+  .hero-portrait figcaption {
+    display: grid;
+    gap: 0.125rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  .portrait-name {
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .portrait-place {
+    color: var(--color-text-muted);
   }
 
   @media (min-width: 900px) {
     .hero-portrait {
+      display: block;
+      order: 0;
       width: 100%;
     }
-  }
 
-  .hero-portrait img {
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    border-radius: 8px;
-  }
+    .hero-portrait img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      object-position: center;
+      border-radius: 8px;
+    }
 
-  .hero-portrait figcaption {
-    margin-top: 0.6rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
+    .hero-portrait figcaption {
+      display: block;
+      margin-top: 0.6rem;
+    }
+
+    .portrait-name {
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--color-text-muted);
+    }
+
+    .portrait-name::after {
+      content: ' · ';
+    }
   }
 
   /* Deck under the headline. */
@@ -923,34 +1032,55 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
 
   /* ---------- Front-page extras: now-building row, numbers ---------- */
 
+  /* Currently building: image on top on phones, beside the text on wider screens. */
   .now-building {
     display: grid;
-    gap: 0.35rem;
+    gap: 1rem;
     margin-top: 1.5rem;
-    padding: 1rem 0;
+    padding: 1.25rem 0;
     border-top: 1px solid var(--color-border);
     border-bottom: 1px solid var(--color-border);
-    color: var(--color-text);
-    text-decoration: none;
   }
 
-  .now-building:hover {
-    color: var(--color-text);
+  .now-media {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
   }
 
-  .now-building:hover .now-title {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+  .now-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .now-media:hover img {
+      transform: scale(1.02);
+    }
+  }
+
+  .now-body {
+    display: grid;
+    gap: 0.4rem;
+    align-content: center;
+    min-width: 0;
   }
 
   .now-label {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    margin: 0;
     font-family: var(--font-sans);
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--color-text-muted);
   }
 
@@ -972,24 +1102,55 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
     50% { opacity: 0.35; transform: scale(0.75); }
   }
 
+  .now-title a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .now-title a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .now-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+
+  .now-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .now-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .now-title {
+    margin: 0;
     font-family: var(--font-serif);
-    font-size: 1.25rem;
+    font-size: clamp(1.5rem, 5vw, 1.875rem);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
   }
 
   .now-description {
+    margin: 0;
     color: var(--color-text-secondary);
     font-family: var(--font-serif);
     font-size: 1rem;
     line-height: 1.45;
-  }
-
-  .now-link {
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    font-weight: 600;
   }
 
   .section-deck {
@@ -1034,6 +1195,7 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
   .number-label {
     font-family: var(--font-sans);
     font-size: 0.8125rem;
+    line-height: 1.35;
     color: var(--color-text-muted);
   }
 
@@ -1053,16 +1215,10 @@ const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Develo
       border-left: none;
     }
 
-    .now-building {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: "label title link" "label desc link";
-      column-gap: 1.5rem;
+    .now-building.has-media {
+      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+      gap: 2rem;
       align-items: center;
     }
-
-    .now-label { grid-area: label; }
-    .now-title { grid-area: title; }
-    .now-description { grid-area: desc; }
-    .now-link { grid-area: link; }
   }
 </style>

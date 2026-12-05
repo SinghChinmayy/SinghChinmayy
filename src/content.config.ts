@@ -120,6 +120,9 @@ const projectsCollection = defineCollection({
     /** Custom sort order (lower numbers first) */
     order: z.number().optional(),
 
+    /** Show this project in the homepage "Currently building" block (overrides the first featured project) */
+    current: z.boolean().optional(),
+
     /** Optional short line for the homepage "Now building" block (falls back to outcomeSummary) */
     nowBuilding: z.string().optional(),
 
