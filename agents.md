@@ -17,3 +17,13 @@ Keep the portfolio mobile-first and verify changes at approximately 360px, 390px
 - Prefer `min-width` desktop enhancements over desktop-first overrides when adding new responsive styles.
 - Test both light and dark themes, the mobile navigation open/close behavior, theme toggle, and reduced-motion behavior.
 - Keep homepage summaries short and scannable; move detailed explanations into project case studies and articles.
+
+## Skills
+
+Skills come from the home repo, never from this repo:
+`/Users/chinmay/.t3/projects/home/skills/` (rules in `/Users/chinmay/.t3/projects/home/.agents/rules/skills.md`).
+
+- Every home skill is already linked globally into `~/.claude/skills` and `~/.agents/skills`.
+- Project-only skills are listed in `skills.txt` (one name per line) and linked with
+  `/Users/chinmay/.t3/projects/home/scripts/link-skills.sh <this-repo>`. The links are git-ignored.
+- Never copy, create or edit a skill here. Change it in home and commit there.
