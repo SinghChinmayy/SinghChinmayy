@@ -7,8 +7,9 @@
  * on white, aiming for a single page.
  *
  * Content comes only from facts already published on the site: site.json,
- * the project case studies, the README and the certifications section of the
- * home page. Anything not verified there (dates, grades, employers) is left out.
+ * src/data/experience.ts (taken from Chinmay's own resume), the project case
+ * studies, the README and the certifications section of the home page.
+ * Anything not verified there (grades, phone number) is left out.
  *
  * Route: /resume
  *
@@ -18,6 +19,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SEO from "../components/SEO.astro";
 import { siteConfig } from "../data/index";
+import { experience, achievements } from "../data/experience";
 
 const social = (platform: string) =>
   siteConfig.social.find((link) => link.platform === platform)?.url ?? "";
@@ -129,15 +131,34 @@ const certifications = [
         <h2 id="summary-h" class="section-label">Summary</h2>
         <p>
           Early-career software engineer interested in backend development,
-          infrastructure, and how systems behave in production. I build small,
-          explainable systems in public, write the failing test first, and label
-          each project as prototype or production.
+          infrastructure, and how systems behave in production. I built ETL
+          pipelines on AWS as a remote intern at QTech India, have shipped
+          freelance web, mobile and cloud projects since 2024, and co-founded
+          Sticky. I write the failing test first and label each project as
+          prototype or production.
         </p>
       </section>
 
       <section aria-labelledby="education-h">
         <h2 id="education-h" class="section-label">Education</h2>
         <p><strong>{education.school}</strong>. {education.degree}.</p>
+      </section>
+
+      <section aria-labelledby="experience-h">
+        <h2 id="experience-h" class="section-label">Experience</h2>
+        <ul class="resume-list">
+          {experience.map((item) => (
+            <li>
+              <p class="resume-item-head">
+                <span><strong>{item.role}</strong>, {item.orgHref ? <a href={item.orgHref}>{item.org}</a> : item.org}{item.mode && <> ({item.mode})</>}</span>
+                <span class="resume-meta">{item.dates}</span>
+              </p>
+              <ul class="resume-points">
+                {item.points.map((point) => <li>{point}</li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="projects-h">
@@ -166,6 +187,13 @@ const certifications = [
             </div>
           ))}
         </dl>
+      </section>
+
+      <section aria-labelledby="achievements-h">
+        <h2 id="achievements-h" class="section-label">Achievements</h2>
+        <ul class="resume-certs">
+          {achievements.map((item) => <li>{item}</li>)}
+        </ul>
       </section>
 
       <section aria-labelledby="certs-h">
@@ -218,6 +246,8 @@ const certifications = [
   .resume-skills > div { padding-block: 0.25rem; }
   .resume-skills dt { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: var(--color-text); }
   .resume-certs li { padding-block: 0.25rem; }
+  .resume-points { margin: 0.25rem 0 0; padding-left: 1.125rem; }
+  .resume-points li { margin-top: 0.25rem; color: var(--color-text-secondary); }
 </style>
 
 <style is:global>
@@ -240,7 +270,8 @@ const certifications = [
     .resume-contact { font-size: 9pt; gap: 0 12pt; }
     .resume-contact a { padding: 0; }
     .resume-list > li { padding-block: 3pt; border-bottom: 0; break-inside: avoid; }
-    .resume section > p, .resume-list p, .resume-certs li, .resume-skills dd { font-size: 9.5pt; line-height: 1.35; }
+    .resume section > p, .resume-list p, .resume-points li, .resume-certs li, .resume-skills dd { font-size: 9.5pt; line-height: 1.35; }
+    .resume-points li { margin-top: 0; color: #000; }
     .resume-meta { font-size: 8.5pt; }
     .resume-certs li { padding-block: 0; }
     .resume-skills > div { padding-block: 0; }

@@ -3,7 +3,7 @@
  * Navigation Component
  *
  * Slim editorial masthead: serif wordmark on the left, small uppercase sans links and
- * the theme toggle on the right, hairline rule underneath. Below 768px the links move
+ * the theme toggle on the right, hairline rule underneath. Below 900px the links move
  * into a full-width, hairline-separated panel opened by the Menu button.
  *
  * Navigation items are configured in src/config.ts and automatically include a "Home"
@@ -347,7 +347,7 @@ const isActive = (href: string) => {
     display: none;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 900px) {
     .site-nav {
       justify-content: space-between;
     }

@@ -1,0 +1,365 @@
+---
+/**
+ * Work with me
+ *
+ * A page for freelance and contract clients: what Chinmay builds, the
+ * evidence behind it, how a project runs, and how to start. Claims here
+ * come from src/data/experience.ts (his own resume) and the published
+ * case studies; keep them in step and don't overstate seniority.
+ *
+ * Route: /work-with-me
+ *
+ * @page
+ */
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SEO from '../components/SEO.astro';
+import { siteConfig } from '../data/index';
+import { experience, availability } from '../data/experience';
+
+const email = siteConfig.contact.email;
+const mailto = `mailto:${email}?subject=${encodeURIComponent('Project enquiry')}`;
+const freelance = experience.find(({ org }) => org === 'Self-employed');
+
+const services = [
+  {
+    title: 'APIs and backends',
+    body: 'REST APIs with FastAPI and PostgreSQL, authentication, background jobs and the database design behind them, with tests from the first commit.',
+  },
+  {
+    title: 'Data pipelines and ETL',
+    body: 'Ingesting, cleaning and moving data on AWS (EC2, S3, Lambda), with monitoring so failures are noticed and explained, not silently dropped.',
+  },
+  {
+    title: 'Internal tools and business systems',
+    body: 'Dashboards, admin panels and ERP-style systems for inventory, orders, bookings or records, built around how your team actually works.',
+  },
+  {
+    title: 'Mobile and desktop apps',
+    body: 'Flutter apps that keep working offline and sync later, React web apps, and native macOS utilities in Swift.',
+  },
+  {
+    title: 'Integrations and cloud clean-up',
+    body: 'Connecting the services you already use, such as the WhatsApp Cloud API, and trimming hosting and storage bills.',
+  },
+];
+
+const proof = [
+  {
+    title: 'Car Dealership Inventory System',
+    href: '/projects/car-dealership-inventory',
+    external: { label: 'Live demo', url: 'https://car-dealership-inventory-umber.vercel.app' },
+    body: 'Full-stack inventory and purchase system with a FastAPI and PostgreSQL API and a React front end. Twenty concurrent buyers of five cars produce exactly five sales, and every merge passes four CI checks before it deploys.',
+  },
+  {
+    title: 'ChaosLab',
+    href: '/projects/chaoslab-petclinic',
+    body: 'Fault-injection tool for microservices that predicts user impact, injects one bounded failure and reverts it automatically. It caught a gateway returning HTTP 200 with data missing.',
+  },
+  {
+    title: 'Kidney Care',
+    href: '/projects/kidney-care',
+    body: 'Offline-first Flutter prototype: every write lands in local SQLite first, then syncs to Supabase with row-level security so each person’s records stay private.',
+  },
+];
+
+const steps = [
+  { title: 'A short call', body: 'You tell me what you need and by when. I ask questions until the scope is clear, then send a written plan with milestones and a quote.' },
+  { title: 'Small, visible milestones', body: 'Work ships in pieces you can try. I share progress every week, so you see the product take shape rather than waiting for one big reveal.' },
+  { title: 'Built to be maintained', body: 'Automated tests, CI and readable code come as standard, so the next developer, or you, can change it safely.' },
+  { title: 'A clean handover', body: 'You get the source code in your own repository, deployment set up on your accounts, and documentation for running it.' },
+];
+---
+
+<BaseLayout>
+  <SEO
+    slot="head"
+    title="Work with me"
+    description="Freelance and contract software development by Chinmay Singh: APIs, data pipelines, internal tools and apps, built test-first and delivered remotely."
+    type="website"
+  />
+
+  <div class="page-container hire-page">
+    <header class="page-header">
+      <p class="kicker hire-kicker">Work with me</p>
+      <h1 class="page-title">Software built properly, delivered remotely.</h1>
+      <p class="page-intro">
+        I’m a software engineer in Bengaluru who takes on freelance and contract projects for
+        startups and small businesses anywhere. I build backends, data pipelines, internal tools
+        and apps, test-first, and hand them over with documentation.
+      </p>
+      <p class="hire-status"><span class="status-dot" aria-hidden="true"></span>{availability}</p>
+      <div class="hire-cta">
+        <a class="btn-primary" href={mailto}>Email me about a project</a>
+        <a class="btn-secondary" href="/resume">Resume</a>
+      </div>
+    </header>
+
+    <section class="hire-section" aria-labelledby="services-h">
+      <h2 id="services-h" class="section-label">What I can build</h2>
+      <ul class="hire-list">
+        {services.map((service) => (
+          <li>
+            <h3 class="hire-item-title">{service.title}</h3>
+            <p>{service.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    {freelance && (
+      <section class="hire-section" aria-labelledby="track-h">
+        <h2 id="track-h" class="section-label">Freelance track record</h2>
+        <p class="hire-lede">Freelancing since {freelance.dates.split(' – ')[0]}, alongside a remote engineering internship at QTech India.</p>
+        <ul class="hire-points">
+          {freelance.points.map((point) => <li>{point}</li>)}
+        </ul>
+      </section>
+    )}
+
+    <section class="hire-section" aria-labelledby="proof-h">
+      <h2 id="proof-h" class="section-label">Work you can inspect</h2>
+      <ul class="hire-list">
+        {proof.map((item) => (
+          <li>
+            <h3 class="hire-item-title"><a href={item.href}>{item.title}</a></h3>
+            <p>{item.body}</p>
+            <p class="hire-links">
+              <a href={item.href}>Case study <span aria-hidden="true">→</span></a>
+              {item.external && <a href={item.external.url} target="_blank" rel="noopener noreferrer">{item.external.label} <span aria-hidden="true">↗</span></a>}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="hire-section" aria-labelledby="process-h">
+      <h2 id="process-h" class="section-label">How a project runs</h2>
+      <ol class="hire-steps">
+        {steps.map((step, index) => (
+          <li>
+            <span class="hire-step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <h3 class="hire-item-title">{step.title}</h3>
+              <p>{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="hire-section hire-contact" aria-labelledby="start-h">
+      <h2 id="start-h" class="section-label">Start a project</h2>
+      <p class="hire-lede">
+        Send a few lines on what you need, your deadline and a rough budget. I reply within a few days.
+        I work in India Standard Time (UTC+5:30).
+      </p>
+      <a class="hire-email" href={mailto}>{email}</a>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .hire-page {
+    max-width: calc(var(--max-width-article) + 10rem);
+  }
+
+  .hire-kicker {
+    margin: 0 0 0.75rem;
+  }
+
+  .hire-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .status-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #30a46c;
+  }
+
+  .hire-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.625rem 1.125rem;
+    border: 1px solid var(--color-text);
+    border-radius: var(--border-radius-sm);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .btn-primary:hover {
+    background: var(--color-text-secondary);
+    border-color: var(--color-text-secondary);
+    color: var(--color-bg);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--color-text);
+  }
+
+  .btn-secondary:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .hire-section {
+    margin-top: clamp(2.5rem, 6vw, 3.5rem);
+  }
+
+  .hire-list,
+  .hire-steps,
+  .hire-points {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hire-list > li,
+  .hire-steps > li {
+    padding: 1rem 0 1.125rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .hire-item-title {
+    margin: 0 0 0.375rem;
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .hire-item-title a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .hire-item-title a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .hire-list p,
+  .hire-steps p,
+  .hire-lede {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  .hire-lede {
+    margin-top: 1rem;
+  }
+
+  .hire-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.5rem !important;
+    font-family: var(--font-sans) !important;
+    font-size: 0.875rem !important;
+  }
+
+  .hire-links a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: var(--color-text);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  .hire-points li {
+    position: relative;
+    margin-top: 0.625rem;
+    padding-left: 1rem;
+    color: var(--color-text-secondary);
+    line-height: 1.55;
+  }
+
+  .hire-points li::before {
+    content: '';
+    position: absolute;
+    top: 0.75em;
+    left: 0;
+    width: 0.375rem;
+    height: 1px;
+    background: var(--color-text-muted);
+  }
+
+  .hire-steps > li {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .hire-step-number {
+    padding-top: 0.2rem;
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .hire-email {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 0.25rem 0;
+    color: var(--color-text);
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 7vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+  }
+
+  .hire-email:hover {
+    color: var(--color-text);
+    text-decoration-color: var(--color-text);
+  }
+
+  @media (min-width: 768px) {
+    .hire-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+    }
+  }
+</style>

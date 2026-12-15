@@ -4,7 +4,13 @@ Early-career software engineer focused on backend development, infrastructure, a
 
 I’m a B.Tech Computer Science & AI student at Manipal Institute of Technology, learning by building public projects and writing about the decisions, trade-offs, and unfinished parts behind them. I like writing the failing test first, keeping a record of why each decision was made, and leaving systems easier to change than I found them.
 
-[Website](https://chinmaysingh.me) · [Blog](https://chinmaysingh.me/blogs) · [Resume](https://chinmaysingh.me/resume) · [LinkedIn](https://www.linkedin.com/in/singhchinmayy/) · [Email](mailto:dev@chinmaysingh.me)
+[Website](https://chinmaysingh.me) · [Blog](https://chinmaysingh.me/blogs) · [Resume](https://chinmaysingh.me/resume) · [LinkedIn](https://www.linkedin.com/in/singhchinmay/) · [Email](mailto:dev@chinmaysingh.me)
+
+## Experience
+
+- **Co-founder & Founding Engineer, [Sticky](https://chinmaysingh.me/projects/sticky)** (Nov 2026 – present): a desktop learning companion that explains anything on screen with animated visual steps.
+- **Software Engineering Intern, QTech India** (remote, May – Jul 2026): built a Python, FastAPI and PostgreSQL ingestion and ETL pipeline on AWS for an enterprise broadcasting client, and monitored production jobs in CloudWatch.
+- **Freelance Software Developer** (Feb 2024 – present): 5+ web, mobile and cloud projects delivered from development through deployment. [Work with me](https://chinmaysingh.me/work-with-me).
 
 ## What I’m working on
 

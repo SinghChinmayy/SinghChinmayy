@@ -14,7 +14,7 @@
     "locationLink": "https://www.google.com/maps/place/Bengaluru"
   },
   "contact": {
-    "email": "hello@chinmaysingh.me",
+    "email": "dev@chinmaysingh.me",
     "social": [
       {
         "platform": "github",
@@ -23,7 +23,7 @@
       },
       {
         "platform": "linkedin",
-        "url": "https://linkedin.com/in/singhchinmayy",
+        "url": "https://www.linkedin.com/in/singhchinmay/",
         "label": "LinkedIn"
       },
       {
@@ -76,6 +76,12 @@
     {
       "label": "Resume",
       "href": "/resume",
+      "show": true,
+      "children": []
+    },
+    {
+      "label": "Work with me",
+      "href": "/work-with-me",
       "show": true,
       "children": []
     },
