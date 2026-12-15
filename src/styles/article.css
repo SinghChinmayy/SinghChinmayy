@@ -31,10 +31,10 @@
 }
 
 .article-kicker {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text);
   margin-bottom: 1rem;
@@ -119,10 +119,10 @@
 }
 
 .article-content h4 {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   margin: 2rem 0 0.5rem;
 }
@@ -223,10 +223,10 @@
 
 .article-content .callout-label {
   display: block;
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -275,11 +275,12 @@
   text-align: left;
   font-weight: 700;
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+    text-transform: uppercase;
   color: var(--color-text);
   padding: 0.6rem 0.75rem 0.6rem 0;
-  border-bottom: 2px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-rule);
 }
 
 .article-content td {
@@ -353,7 +354,8 @@
   font-weight: 600;
   font-size: 0.9375rem;
   margin-bottom: 0.5rem;
-  text-transform: uppercase;
+  font-family: var(--font-mono);
+    text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
@@ -416,7 +418,7 @@
 .article-footer {
   margin-top: 3.5rem;
   padding-top: 1.5rem;
-  border-top: 2px solid var(--color-rule);
+  border-top: 1px solid var(--color-rule);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -433,8 +435,9 @@
 .topics-label {
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+    text-transform: uppercase;
   color: var(--color-text);
 }
 
@@ -696,8 +699,9 @@
   margin: 0 0 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+    text-transform: uppercase;
   color: var(--color-text);
 }
 
@@ -733,7 +737,8 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: center;
-  text-transform: uppercase;
+  font-family: var(--font-mono);
+    text-transform: uppercase;
 }
 
 .note-resources a {

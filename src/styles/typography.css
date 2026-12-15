@@ -1,4 +1,4 @@
-/* Editorial Typography System */
+/* Typography: Inter for text, JetBrains Mono for labels and code. See design.md. */
 
 /* Headings - Base styles (no margin-top, suitable for UI components) */
 h1,
@@ -17,13 +17,13 @@ h6 {
 
 h1 {
   font-size: var(--font-size-5xl);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   margin-bottom: var(--space-lg);
 }
 
 h2 {
   font-size: var(--font-size-4xl);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
 h3 {

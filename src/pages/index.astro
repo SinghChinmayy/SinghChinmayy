@@ -126,9 +126,9 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
     <div class="hero-shell">
       <section class="hero">
         <div class="hero-left">
-          <p class="eyebrow"><span class="eyebrow-role">Software Engineer · </span>Backend &amp; Infrastructure</p>
-          <h1>Reliable backend systems, built test-first.</h1>
-          <p class="hero-sub">I’m Chinmay Singh, a Computer Science (AI) student at Manipal Institute of Technology. I design and build APIs, data pipelines, and infrastructure tooling, treating tests, CI, and documentation as part of the work.</p>
+          <p class="eyebrow"><span class="eyebrow-role">Developer · Founder · </span>Professional tinkerer</p>
+          <h1>Hi, I’m Chinmay. I build things that help people<span class="hero-caret" aria-hidden="true">_</span></h1>
+          <p class="hero-sub">Developer, co-founder of Sticky, and Computer Science (AI) student at MIT Manipal. I turn messy problems into clean APIs, data pipelines and apps, then write the tests so they stay clean. Powered by curiosity and a slightly unreasonable love of green CI checks.</p>
           <p class="hero-status"><span class="status-dot" aria-hidden="true"></span>{availability}</p>
           <div class="hero-cta"><a href="/projects" class="btn-primary">View projects <span aria-hidden="true">→</span></a><a href="/resume" class="btn-secondary">Resume</a><a class="btn-secondary" href="/work-with-me">Work with me</a></div>
         </div>
@@ -170,9 +170,11 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
       <div class="section-header"><p class="section-kicker">About</p></div>
       <div class="about-grid">
       <div class="about-copy">
-        <h2 id="about-heading">Backend engineering with a focus on reliability.</h2>
-        <p>I’m a software engineer focused on backend development and infrastructure. I start from a clear model of the data and its failure modes, and I build systems that leave evidence behind: tests, logs, metrics, and a written record of each design decision.</p>
-        <p class="about-exploring"><span>Currently exploring</span> Go services, observability with Prometheus and OpenTelemetry, and reliable data synchronization.</p>
+        <h2 id="about-heading">Builder by habit, founder by curiosity.</h2>
+        <p>I like problems where good software makes someone’s day a little easier: a patient logging their readings with no signal, a student finally getting a hard concept, a small business that stops paying for cloud it doesn’t use. That’s the good I want to put into the world, one useful thing at a time.</p>
+        <p>How I work is simple. I start from the data and everything that could go wrong, build in small steps, and leave behind tests, logs and notes so the next person (usually future me) isn’t lost.</p>
+        <p class="about-exploring"><span>Currently tinkering with</span> Go services, observability with Prometheus and OpenTelemetry, and keeping data in sync when the network isn’t.</p>
+        <p class="about-exploring"><span>Off the clock</span> A homelab of Raspberry Pis that is always one experiment away from breaking, and battle robots: our RADAR Robotics team took the regional Robo Wars title.</p>
       </div>
       </div>
     </section>
@@ -182,7 +184,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
         <p class="section-kicker">Experience</p>
         <ForwardLink href="/resume" text="Full resume" variant="muted" />
       </div>
-      <h2 class="section-title" id="experience-heading">Where I’ve worked</h2>
+      <h2 class="section-title" id="experience-heading">Where I’ve been building</h2>
       <ol class="experience-list">
         {experience.map((item) => <li class="experience-item">
           <div class="experience-meta">
@@ -213,7 +215,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
         <p class="section-kicker">Selected work</p>
         <ForwardLink href="/projects" text="View all" variant="muted" />
       </div>
-      <h2 class="section-title" id="selected-projects-heading">Featured projects</h2>
+      <h2 class="section-title" id="selected-projects-heading">Things I’ve built</h2>
       <div class="project-home-list">
         {featuredProjects.map((project, index) => <ProjectIndexItem
           number={String(index + 1).padStart(2, '0')}
@@ -231,7 +233,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
       <div class="section-header stack-header">
         <p class="section-kicker">Technical skills</p>
       </div>
-      <h2 class="section-title" id="stack-heading">Languages &amp; tools</h2>
+      <h2 class="section-title" id="stack-heading">My toolbox</h2>
       <div class="stack-groups">
         {techGroups.map((group) => {
           return <div class="stack-group">
@@ -254,7 +256,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
         <p class="section-kicker">Credentials</p>
       </div>
       <h2 class="section-title" id="certifications-heading">Certifications</h2>
-      <p class="certification-subtitle">Professional certifications and completed technical coursework.</p>
+      <p class="certification-subtitle">Proof that I do my homework.</p>
       <div class="certifications-table">
         <div class="certifications-table-header" aria-hidden="true"><span>Certificate</span><span>Issuer</span><span>Year / View</span></div>
         {featuredCertifications.map((certification) => <a class="certification-item" href={certification.certificate} target="_blank" rel="noopener noreferrer">
@@ -286,7 +288,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
       </a>
     </section>
 
-    <section class="cta"><div class="section-header"><p class="section-kicker">Contact</p></div><h2>Let’s work together.</h2><p>I’m looking for remote software engineering roles and internships in backend, data, and platform engineering, and I take on freelance projects for teams that need an API, a data pipeline, or an internal tool built properly.</p><div class="cta-buttons"><a href="/contact" class="btn-primary">Get in touch</a><a href="/work-with-me" class="btn-secondary">Work with me</a><a href="/resume" class="btn-secondary">View resume</a></div></section>
+    <section class="cta"><div class="section-header"><p class="section-kicker">Contact</p></div><h2>Let’s build something good.</h2><p>Hiring for a remote role or internship? Need an API, a data pipeline or an internal tool built properly? Or just want to talk shop about system design? My inbox is open, and I reply like a human.</p><div class="cta-buttons"><a href="/contact" class="btn-primary">Get in touch</a><a href="/work-with-me" class="btn-secondary">Work with me</a><a href="/resume" class="btn-secondary">View resume</a></div></section>
   </div>
 </BaseLayout>
 
@@ -304,10 +306,10 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
   .project-status {
     margin: 0;
     color: var(--color-text);
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     line-height: 1.4;
     text-transform: uppercase;
   }
@@ -320,7 +322,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
     min-height: 2.75rem;
     margin-bottom: 1.25rem;
     padding-bottom: 0.25rem;
-    border-bottom: 2px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
   }
 
   .section-header :global(.arrow-link) {
@@ -545,7 +547,7 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
   .project-status {
     padding-bottom: 0.5rem;
     margin-bottom: 1rem;
-    border-bottom: 2px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
   }
 
   /* ---------- Sections ---------- */
@@ -600,7 +602,8 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
     color: var(--color-text);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
+    font-family: var(--font-mono);
     text-transform: uppercase;
   }
 
@@ -622,10 +625,10 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
   .stack-group-title {
     margin: 0 0 0.375rem;
     color: var(--color-text);
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     line-height: 1.4;
     text-transform: uppercase;
   }
@@ -681,10 +684,10 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
   .certifications-table-header {
     padding: 0 0 0.5rem;
     color: var(--color-text-muted);
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
@@ -756,10 +759,10 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
     align-items: center;
     gap: 0.35rem;
     color: var(--color-text);
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     line-height: 1.4;
     text-decoration: none;
     text-transform: uppercase;
@@ -896,10 +899,10 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
     display: block;
     margin-bottom: 0.375rem;
     color: var(--color-text-muted);
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     line-height: 1.4;
     text-transform: uppercase;
   }
@@ -1095,10 +1098,10 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
     align-items: center;
     gap: 0.5rem;
     margin: 0;
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
@@ -1239,5 +1242,181 @@ const featuredCertifications = certifications.filter(({ title }) => featuredCert
       gap: 2rem;
       align-items: center;
     }
+  }
+
+  /* ---------- Clean technical layer (Dec 2026 redesign; see design.md) ---------- */
+
+  /* Hero sits on a faint dot grid that fades out toward the edges. */
+  .hero-shell {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .hero-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    background-image: radial-gradient(var(--color-grid) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 80% at 30% 40%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 80% at 30% 40%, #000 30%, transparent 75%);
+    pointer-events: none;
+  }
+
+  .hero h1 {
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .hero-caret {
+    margin-left: 0.05em;
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    animation: caret-blink 1.1s steps(1) infinite;
+  }
+
+  @keyframes caret-blink {
+    50% { opacity: 0; }
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  .hero-status {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+
+  .hero-portrait img {
+    border: 1px solid var(--color-border);
+  }
+
+  @media (min-width: 900px) {
+    .hero-portrait img {
+      border-radius: var(--border-radius-md);
+    }
+  }
+
+  /* Section labels read like code comments. */
+  .section-kicker {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: lowercase;
+    color: var(--color-text-muted);
+  }
+
+  .section-kicker::before {
+    content: '// ';
+    color: var(--color-accent);
+  }
+
+  .section-title,
+  .about-copy h2,
+  .cta h2 {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .about-exploring + .about-exploring {
+    margin-top: 0.75rem;
+  }
+
+  /* Featured projects as bordered cards: one column on phones, three on wide screens. */
+  .project-home-list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .project-home-list :global(.project-index__item) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg-secondary);
+    transition: border-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  .project-home-list :global(.project-index__item:hover) {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+  }
+
+  .project-home-list :global(.project-index__kicker) {
+    flex-direction: row;
+    padding-top: 0;
+  }
+
+  .project-home-list :global(.project-index__title) {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .project-home-list :global(.project-index__summary) {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .project-home-list :global(.project-index__stack) {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  @media (min-width: 1024px) {
+    .project-home-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Numbers and dates in mono, like readings on a dashboard. */
+  .number-value {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .experience-meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .now-building {
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg-secondary);
+  }
+
+  .now-label {
+    font-family: var(--font-mono);
+  }
+
+  .cta {
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background:
+      radial-gradient(var(--color-grid) 1.2px, transparent 1.2px) 0 0 / 22px 22px,
+      var(--color-bg-secondary);
+  }
+
+  .cta .section-header {
+    border-bottom: 0;
   }
 </style>

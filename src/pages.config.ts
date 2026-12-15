@@ -40,7 +40,7 @@ export const pagesConfig = {
    */
   home: {
     title: 'Home',
-    description: 'Early-career software engineer building backend systems, infrastructure, and developer tools while learning in public.',
+    description: 'Developer and co-founder of Sticky building useful, reliable software: APIs, data pipelines and apps, test-first.',
   },
 
   /**

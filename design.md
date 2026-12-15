@@ -1,36 +1,32 @@
 # Visual system
 
-This portfolio uses a clean, professional editorial direction: white paper, near-black ink, serif headlines, a clean sans-serif for interface text, and light rules instead of boxes and shadows. It borrows the typography of long-form journalism, not its costume: no mastheads, datelines or heavy black rules. Personality comes from the writing and the real photo; hand-drawn sketches belong in articles and skill guides, not on the homepage.
+This portfolio uses a clean, technical direction with a warm voice: plain white (or near-black) backgrounds, Inter for text, JetBrains Mono for labels and numbers, hairline borders, and one blue accent. It should feel like a well-made developer tool that is also friendly: a faint dot grid behind the hero, section labels written like code comments (`// about`), a small `>_` mark in the header and a blinking caret in the headline are the only playful details. Personality comes from the writing and the real photo.
 
 ## Tokens (src/styles/global.css)
 
-- Paper: `--color-bg` `#FFFFFF` in light mode. Cards sit on the same paper; separate them with rules, not fills.
-- Dark mode is deliberately soft, not inverted newsprint: charcoal paper `#1B1C1E`, warm off-white ink `#E4E2DD`, muted grey rules (`--color-rule` `#45474B`), and images dimmed slightly so the cream sketches don't glare.
-- Ink: `--color-text` `#121212`; `--color-text-secondary` `#363636` for body copy; `--color-text-muted` `#727272` for metadata and captions.
-- Rules: `--color-border` `#DFDFDF` for hairlines between items; `--color-rule` `#CFCFCF` (a slightly stronger grey) for section rules under section labels and above the footer.
-- Accent: `--color-accent` `#326891`, used sparingly for links and focus rings. No accent-coloured buttons or backgrounds; primary buttons are ink (`--color-text` background, `--color-bg` text).
-- Radius: `--border-radius-sm` 2px and `--border-radius-md` 3px. Nothing is pill-shaped except the theme toggle. No shadows, gradients or glows.
+- Light: `--color-bg` `#FFFFFF`, `--color-bg-secondary` `#FAFAFA` for cards, `--color-text` `#0B0D12`, `--color-text-secondary` `#3D4350`, `--color-text-muted` `#6B7280`, `--color-border` `#E5E7EB`.
+- Dark: near-black `#0A0B0F`, cards `#0F1116`, ink `#E8EAF0`, borders `#1F2430`. Images are dimmed slightly.
+- Accent: `--color-accent` `#2563EB` (dark `#6EA8FE`) for links, focus rings, the `//` before section labels and card hover borders. Primary buttons stay ink on paper.
+- `--color-grid` is the dot-grid colour for the hero and closing call to action.
+- Radius: `--border-radius-sm` 6px, `--border-radius-md` 10px. No shadows or gradients beyond the dot grid.
 
 ## Type
 
-- `--font-serif` (Source Serif 4): headlines, card titles, article body, decks (summaries under headlines), pull quotes. Headlines are 700 weight with tight leading (1.1–1.2) and slight negative tracking.
-- `--font-sans` (Libre Franklin): navigation, buttons, kickers, bylines, dates, tags, captions, table text, form labels.
-- `--font-mono`: code only.
-- Kicker / section label: sans, 700, 0.75rem, uppercase, letter-spacing 0.08em, ink colour, usually sitting above a light section rule.
-- Byline: sans 0.875rem; author name 700 ink; date and reading time muted.
-- Deck: serif 1.25rem (1.125rem on phones), `--color-text-secondary`, line-height 1.45.
+- `--font-sans` and `--font-serif` both resolve to Inter (the serif name is kept so components need no edits). Headlines 700 with tight tracking (-0.03em to -0.035em).
+- `--font-mono` (JetBrains Mono): kickers, section labels, dates, statuses, tech stacks, numbers, the header name and code.
+- Section kicker: mono, lowercase, muted, prefixed with an accent `// `.
 
 ## Layout
 
-- One content width (`--max-width-content`) for index pages; articles use a narrow reading column (`--max-width-article`, 620px) with figures allowed to break out to about 760px.
-- Index pages: a section label over a light rule, then items separated by hairline rules. Each item: kicker, serif headline, short deck, sans metadata. Avoid bordered cards with backgrounds.
-- Centered headers on article and project detail pages; left-aligned lists elsewhere.
+- One content width for index pages; articles use a narrow reading column (`--max-width-article`, 620px).
+- Homepage: featured projects, "currently building" and the closing call to action are bordered cards on `--color-bg-secondary`; other lists use hairline rules.
+- The navigation collapses into the menu below 900px.
 
 ## Interaction
 
-- Links in body copy: ink or accent colour with an underline offset of 3px; headlines underline on hover only.
-- Visible 2px focus rings in the accent colour, touch targets at least 44px tall, keyboard-operable mobile menu, reduced-motion support.
+- Visible 2px focus rings in the accent colour, touch targets at least 44px tall, keyboard-operable mobile menu, reduced-motion support (the caret stops blinking).
 
-## Content
+## Voice and content
 
-Projects are presented as truthful case studies with constraints, decisions, current state, and lessons. No production claims are implied by prototypes.
+- Warm, curious and a little playful, but never at the cost of clarity: say what was built and what happened. Developer, founder and builder of useful things.
+- Projects are presented as truthful case studies with constraints, decisions, current state, and lessons. No production claims are implied by prototypes, and no senior or expert claims.

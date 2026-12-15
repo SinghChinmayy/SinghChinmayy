@@ -2,14 +2,14 @@
   "site": {
     "url": "https://chinmaysingh.me",
     "language": "en",
-    "title": "Chinmay Singh — Backend & Systems Engineering",
-    "description": "Early-career software engineer building backend systems, infrastructure, and developer tools while learning in public.",
+    "title": "Chinmay Singh — Developer & Founder",
+    "description": "Chinmay Singh is a developer and co-founder of Sticky who builds useful, reliable software: APIs, data pipelines and apps, test-first.",
     "favicon": "~/assets/images/site/site/favicon.png"
   },
   "author": {
     "name": "Chinmay Singh",
-    "title": "Backend & Systems Engineering",
-    "bio": "Early-career software engineer and computer science student interested in backend development, infrastructure, and how systems behave in production. I build small, explainable systems to learn by doing.",
+    "title": "Developer & Founder",
+    "bio": "Developer, co-founder of Sticky and Computer Science (AI) student at MIT Manipal. I build useful, reliable software, test-first, and I like problems where it makes someone’s day easier.",
     "location": "Bangalore, India",
     "locationLink": "https://www.google.com/maps/place/Bengaluru"
   },
