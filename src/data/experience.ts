@@ -19,7 +19,7 @@ export const experience: ExperienceItem[] = [
     role: 'Co-founder & Founding Engineer',
     org: 'Sticky',
     orgHref: '/projects/sticky',
-    dates: 'Nov 2026 – Present',
+    dates: 'Nov 2026 · Archived',
     summary: 'A desktop learning companion: point at any text, PDF, code or part of the screen, and an animated character explains it in short visual steps.',
     points: [
       'Built the guided reading mode with in-lesson questions, the learner memory that adapts depth per subject, and the Mac app experience.',

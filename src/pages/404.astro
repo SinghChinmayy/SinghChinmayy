@@ -26,7 +26,7 @@ const pageTitle = "404 - Page Not Found";
 ---
 
 <!doctype html>
-<html lang={siteConfig.language} data-theme="light">
+<html lang={siteConfig.language} data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -49,7 +49,7 @@ const pageTitle = "404 - Page Not Found";
     <script is:inline>
       (function () {
         const stored = localStorage.getItem("theme");
-        const theme = stored || "light";
+        const theme = stored || "dark";
         document.documentElement.setAttribute("data-theme", theme);
       })();
     </script>

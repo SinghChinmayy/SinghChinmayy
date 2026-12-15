@@ -3,13 +3,13 @@
     "url": "https://chinmaysingh.me",
     "language": "en",
     "title": "Chinmay Singh — Developer & Founder",
-    "description": "Chinmay Singh is a developer and co-founder of Sticky who builds useful, reliable software: APIs, data pipelines and apps, test-first.",
+    "description": "Chinmay Singh is a developer and startup co-founder who builds useful, reliable software: APIs, data pipelines and apps, test-first.",
     "favicon": "~/assets/images/site/site/favicon.png"
   },
   "author": {
     "name": "Chinmay Singh",
     "title": "Developer & Founder",
-    "bio": "Developer, co-founder of Sticky and Computer Science (AI) student at MIT Manipal. I build useful, reliable software, test-first, and I like problems where it makes someone’s day easier.",
+    "bio": "Developer, startup co-founder and Computer Science (AI) student at MIT Manipal. I build useful, reliable software, test-first, and I like problems where it makes someone’s day easier.",
     "location": "Bangalore, India",
     "locationLink": "https://www.google.com/maps/place/Bengaluru"
   },
@@ -52,7 +52,7 @@
     {
       "label": "Home",
       "href": "/",
-      "show": true,
+      "show": false,
       "children": []
     },
     {
@@ -70,7 +70,7 @@
     {
       "label": "Notes",
       "href": "/notes",
-      "show": true,
+      "show": false,
       "children": []
     },
     {
@@ -82,7 +82,7 @@
     {
       "label": "Work with me",
       "href": "/work-with-me",
-      "show": true,
+      "show": false,
       "children": []
     },
     {

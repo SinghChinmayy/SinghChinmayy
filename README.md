@@ -8,7 +8,7 @@ I’m a B.Tech Computer Science & AI student at Manipal Institute of Technology,
 
 ## Experience
 
-- **Co-founder & Founding Engineer, [Sticky](https://chinmaysingh.me/projects/sticky)** (Nov 2026 – present): a desktop learning companion that explains anything on screen with animated visual steps.
+- **Co-founder & Founding Engineer, [Sticky](https://chinmaysingh.me/projects/sticky)** (Nov 2026, now archived): a desktop learning companion that explains anything on screen with animated visual steps.
 - **Software Engineering Intern, QTech India** (remote, May – Jul 2026): built a Python, FastAPI and PostgreSQL ingestion and ETL pipeline on AWS for an enterprise broadcasting client, and monitored production jobs in CloudWatch.
 - **Freelance Software Developer** (Feb 2024 – present): 5+ web, mobile and cloud projects delivered from development through deployment. [Work with me](https://chinmaysingh.me/work-with-me).
 

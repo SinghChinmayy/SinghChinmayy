@@ -96,7 +96,7 @@ if (siteConfig.favicon) {
 ---
 
 <!doctype html>
-<html lang={siteConfig.language} data-theme="light">
+<html lang={siteConfig.language} data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -166,7 +166,7 @@ if (siteConfig.favicon) {
     }
     <link rel="manifest" href="/site.webmanifest" />
     <!-- Paper colour; ThemeToggle syncs it to --color-bg when the theme changes -->
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0a0b0f" />
 
     <ClientRouter />
 
@@ -174,7 +174,7 @@ if (siteConfig.favicon) {
     <script is:inline>
       (function () {
         const stored = localStorage.getItem("theme");
-        const theme = stored || "light";
+        const theme = stored || "dark";
         document.documentElement.setAttribute("data-theme", theme);
       })();
     </script>

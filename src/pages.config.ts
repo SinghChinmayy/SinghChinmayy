@@ -40,7 +40,7 @@ export const pagesConfig = {
    */
   home: {
     title: 'Home',
-    description: 'Developer and co-founder of Sticky building useful, reliable software: APIs, data pipelines and apps, test-first.',
+    description: 'Developer and startup co-founder building useful, reliable software: APIs, data pipelines and apps, test-first.',
   },
 
   /**
