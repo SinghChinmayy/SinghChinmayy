@@ -1,0 +1,38 @@
+---
+interface Props {
+  name: string;
+}
+
+const paths: Record<string, string> = {
+  traffic: 'M3 6h12m-4-4 4 4-4 4M21 18H9m4-4-4 4 4 4',
+  gateway: 'M3 5h6v14H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3m0-6v12m0-12h3m-3 12h3',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  visits: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M8 15h3m2 0h3',
+  vets: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  database: 'M12 3c4.42 0 8 1.34 8 3s-3.58 3-8 3-8-1.34-8-3 3.58-3 8-3zM4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6',
+  control: 'm5 7 4 4-4 4m7 2h6M3 3h18v18H3z',
+  shield: 'm12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4m-4 10 3 3 5-6',
+  fault: 'm13 2-9 12h7l-1 8 10-12h-7l1-8',
+  chart: 'M3 3v18h18M7 15l4-5 4 3 5-7',
+  trace: 'M3 6h5M3 12h10M3 18h7M11 6h10M16 12h5M13 18h8',
+  probe: 'M9 3H5v4m10-4h4v4M5 17v4h4m10-4v4h-4M8 12l3 3 5-6',
+  map: 'm3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3V5m6-3v17m6-14v17',
+  config: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
+  discovery: 'M12 12 20 4M12 2a10 10 0 1 0 10 10M12 7a5 5 0 1 0 5 5',
+  container: 'M3 10h18v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7zm3-4h3v4H6zm4 0h3v4h-3zm4 0h3v4h-3z',
+  report: 'M5 3h14v18H5zM9 7h6m-6 5h6m-6 5h4',
+};
+---
+<svg
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d={paths[Astro.props.name] ?? paths.report} />
+</svg>

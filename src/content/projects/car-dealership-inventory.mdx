@@ -241,41 +241,158 @@ status: completed
 order: 2
 domain: backend-systems
 showBodyFirst: true
+storyLayout: true
+walkthrough:
+  - label: Overview
+    slug: twenty-buyers-five-cars
+  - label: Product
+    slug: the-product
+  - label: Request flow
+    slug: one-purchase-through-the-stack
+  - label: Race condition
+    slug: where-the-first-version-broke
+  - label: Transaction
+    slug: the-fix-move-the-rule-into-postgresql
+  - label: History
+    slug: keep-the-history-even-when-the-catalogue-changes
+  - label: Delivery
+    slug: ship-the-schema-before-the-code
+  - label: Trade-offs
+    slug: the-trade-offs-i-would-discuss-next
+  - label: Terms
+    slug: terms-to-use-when-explaining-the-project
+  - label: Technical appendix
+    slug: technical-appendix
 repo: https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System
 demo: https://car-dealership-inventory-umber.vercel.app
 relatedProjects: []
 ---
 
-> Demo notice: a kata and portfolio system with a public demo ([car-dealership-inventory-umber.vercel.app](https://car-dealership-inventory-umber.vercel.app)). The catalogue is sample data and the administrator login is shared.
+import DealershipFlow from '../../components/DealershipFlow.astro';
+import CaseStudyScreenshot from '../../components/CaseStudyScreenshot.astro';
+import adminScreen from './_assets/car-dealership-inventory/admin-dashboard.jpg';
+import buyerScreen from './_assets/car-dealership-inventory/buyer-search.jpg';
+import detailScreen from './_assets/car-dealership-inventory/vehicle-details.jpg';
+import mobileScreen from './_assets/car-dealership-inventory/mobile-out-of-stock.jpg';
 
-## Overall Architecture
+## Twenty buyers. Five cars.
 
-The React SPA and FastAPI Python serverless API share one Vercel origin, backed by Neon PostgreSQL. Every push to `main` passes four CI checks, runs Alembic migrations over Neon's direct endpoint, and deploys only if migrations succeed:
+I built this inventory system over three days to take a coding kata through design, tests, and deployment. The most useful lesson came from the purchase endpoint: it passed ordinary single-request tests, but a concurrency test let **20 buyers purchase from a stock of five**. Fixing that race became the core engineering story.
 
-![Car Dealership Inventory architecture: React SPA calls FastAPI on Vercel (/api/* with Bearer token) connected to Neon Postgres pooled endpoint; GitHub Actions runs 4 required checks, applies Alembic migrations on the direct unpooled endpoint, then deploys to Vercel.](./_assets/car-dealership-inventory/architecture.svg)
+The application supports a simple dealership workflow: administrators maintain stock, buyers search the catalogue, and each purchase records one unit. It uses sample data and has no payment processing or real vehicle sales.
 
-## Database Design & Atomic Concurrency
+## The product
 
-Inventory purchases use a single conditional `UPDATE ... WHERE quantity > 0 AND deleted_at IS NULL` in the same transaction as inserting an immutable `purchases` snapshot—verified with a 20-thread concurrency test against real PostgreSQL via Testcontainers (5 sales, 15 `HTTP 409`):
+Start with the administrator's view. A listing represents a stocked offering, such as a make and model with five units, rather than an individual VIN-tracked car. Administrators can edit a listing, add stock, or remove it from the active catalogue. Those actions create the consistency and audit requirements behind the API.
 
-![Car Dealership database schema: users, vehicle_listings, purchases (immutable price snapshot), and stock_adjustments audit trail linked with foreign keys and atomic quantity decrement.](./_assets/car-dealership-inventory/database-schema.svg)
+<CaseStudyScreenshot src={adminScreen} alt="Administrator inventory dashboard with sample vehicle cards, stock counts, and Edit, Restock, and Delete actions" caption="Administrator view: the catalogue and stock-management actions share one screen." />
 
-## What's Built
+A buyer narrows the catalogue with search, category, and price filters, then confirms a one-unit purchase. Filters live in the URL so a search can be revisited. The confirmation dialog makes the intended purchase clear, but the backend must still check current availability: another buyer may have taken the last unit since this screen loaded.
 
-- **Inventory management**: Administrators add, edit, restock, and soft-delete listings, each with an optional photo and spec sheet
-- **Search**: One as-you-type box with multi-word, typo-tolerant matching, plus category and price filters kept in the URL
-- **Purchases**: One-unit atomic purchases with price snapshots, a confirmation dialog, and a My purchases history page
-- **Auth**: Email and password accounts with 60-minute JWT access tokens and Standard User / Administrator roles
-- **Errors**: One error envelope with a request ID for every failure, shared by the backend and the SPA
-- **Delivery**: Four required CI checks, rebase-only merges, and a migrate-then-deploy pipeline to Vercel and Neon
+<CaseStudyScreenshot src={buyerScreen} alt="Buyer catalogue filtered to SUVs under twenty lakh rupees with the Tata Nexon purchase confirmation open" caption="Buyer view: a filtered catalogue and a confirmation for one unit. Displayed availability is not a reservation." />
 
-## Related Blogs
+These are existing demo captures from the [source repository's screenshot set](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System/tree/main/docs/screenshots), not fresh production measurements. The shared demo catalogue can change.
 
-- **[Red, Green, Robot: How I Build Software with AI Agents Now](/blogs/ai-assisted-tdd-workflow)** — How I used AI agents for interviews, red-green-refactor cycles, and independent audits while building this project, and where the workflow kept them honest.
+## One purchase through the stack
 
-## What's Next
+The **React SPA** (single-page application) calls a **FastAPI** endpoint on the same Vercel origin. A **JWT** (JSON Web Token) identifies the signed-in user. FastAPI validates the request and uses SQLAlchemy to execute SQL against Neon PostgreSQL. The database is the final authority on available stock.
 
-- **Refresh tokens**: The access token lives in memory only, so a browser refresh currently requires signing in again
-- **Rate limiting**: Login and registration limits need shared infrastructure to work across function instances
-- **Indexes for scale**: A `pg_trgm` GIN index for search and a partial index for active listings
-- **Administrator audit view**: Surfacing deleted listings and per-listing stock history from the records already stored
+<DealershipFlow kind="purchase" />
+
+**Role-based access control (RBAC)** separates permission from identity: a signed-in buyer can purchase; an administrator can also edit and restock. The API enforces these checks, so hiding an admin button is only a UI convenience. TanStack Query manages the frontend's server-state cache; it does not decide whether a sale is valid.
+
+![System architecture: React and FastAPI share a Vercel origin; API requests use Neon's pooled PostgreSQL endpoint, while CI migrations use the direct endpoint.](./_assets/car-dealership-inventory/architecture.svg)
+
+## Where the first version broke
+
+The first implementation read the quantity, checked that it was positive, and wrote back one less. Two requests could both read the same value before either saved its result. This is a **race condition**: the result depends on how concurrent operations interleave. Here it produces a **lost update**, where one buyer's write overwrites another's decrement.
+
+<DealershipFlow kind="race" />
+
+I wrote a test that released 20 threads together against a listing with five units, using separate database sessions. The naive implementation accepted all 20 purchases in the recorded runs. Stock did not need to become negative for the system to oversell: multiple requests could overwrite the same quantity while each recorded a sale.
+
+The evidence is in the [failing race-test commit](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System/commit/63afd66). That gave me a reproducible failure before changing the implementation.
+
+## The fix: move the rule into PostgreSQL
+
+The fix puts the check and decrement in one **atomic conditional update**. Atomic means another buyer cannot slip between the stock check and the decrement as separate application operations.
+
+```sql
+UPDATE vehicle_listings
+SET quantity = quantity - 1
+WHERE id = :id
+  AND quantity > 0
+  AND deleted_at IS NULL
+RETURNING id, quantity, price, make, model, category;
+```
+
+This is a shortened version of the statement in the [purchase endpoint](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System/blob/main/backend/app/main.py). PostgreSQL locks the affected row. Competing updates wait, then re-evaluate the stock condition after the earlier transaction commits.
+
+The returned listing supplies the fields for a `purchases` record. **Both writes belong to one transaction:** decrement stock, insert the purchase snapshot, then commit. A failure must roll back both. This preserves the business invariant that every successful stock decrement has a corresponding sale.
+
+If no row is updated, a follow-up lookup distinguishes an inactive or missing listing (**404 Not Found**) from an active listing with no stock (**409 Conflict**). Disabling the button in React helps the buyer, but the conditional SQL is what protects against concurrent requests.
+
+After the [atomic-update fix](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System/commit/81e8df6), the recorded 20-buyer test produced **five successful purchases and fifteen 409 responses**, with zero units remaining. This is a concurrency regression test on real PostgreSQL, not a hosted load test or a throughput claim.
+
+<CaseStudyScreenshot src={mobileScreen} alt="Phone layout showing a Ford Mustang with Out of stock status and a disabled Purchase button" caption="Sold-out state on mobile. The UI communicates availability; the API independently enforces it." phone />
+
+## Keep the history even when the catalogue changes
+
+A listing is editable; a past purchase needs to remain understandable. Each purchase stores a **snapshot** of the price, make, model, and category at the time of sale. Later catalogue edits do not rewrite what the buyer purchased.
+
+![Four-table database model connecting user accounts, vehicle listings, purchase snapshots, and stock-adjustment records.](./_assets/car-dealership-inventory/database-schema.svg)
+
+**Soft deletion** sets `deleted_at` and `deleted_by` instead of removing the listing. Historical purchases keep their foreign-key link, and the system knows who removed the listing. A restock increments quantity and inserts a `stock_adjustments` record in the same transaction. Purchases explain stock going down; adjustment records explain restocking.
+
+<CaseStudyScreenshot src={detailScreen} alt="Vehicle details dialog showing a sample car photograph and its specification sheet" caption="The current vehicle details are editable catalogue information. A purchase stores its own sale-time snapshot." />
+
+Search has a separate trade-off. PostgreSQL's **pg_trgm** extension provides word-similarity matching so small typing mistakes can still find a make or model. The implementation uses a similarity cutoff of 0.5. It currently scans the small catalogue; a **GIN index** is a scaling follow-up, not something already shipped.
+
+## Ship the schema before the code
+
+A correct endpoint can still fail if new code reaches an old schema. The release pipeline makes schema migration an explicit gate before deployment.
+
+<DealershipFlow kind="delivery" />
+
+Normal API traffic uses Neon's pooled endpoint to reuse database connections. **Alembic migrations** use the direct endpoint. While a migration runs, the previous application is still serving requests, so the migration must remain compatible with that version. A safe rollout is a relationship between schema and code, not just a successful build.
+
+The [CI workflow](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System/blob/main/.github/workflows/ci.yml) defines the dependency chain. Backend tests run on real PostgreSQL through **Testcontainers**, which starts a disposable database for the suite. Frontend tests use Vitest, Testing Library, and **MSW** to mock HTTP responses. A Playwright journey checks the integrated application.
+
+### What the evidence establishes
+
+The [saved test report](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System/blob/main/docs/test-report.md), generated on 25 October 2026, records 160 passing backend tests, 61 passing frontend tests, and 98% backend coverage. These are historical report figures, not a fresh run performed for this page.
+
+The project used **red–green–refactor**: commit a failing behavior test, implement enough to pass it, then improve structure. AI coding agents helped with implementation; the tests and review loop constrained their changes. Rebase-only merges retained the failing-test and fix commits as separate evidence. The [workflow article](/blogs/ai-assisted-tdd-workflow) covers that process in more detail.
+
+## The trade-offs I would discuss next
+
+This is a deployed kata with a shared demo administrator, single-currency INR prices, and quantity-based listings. It does not include payments, reservations, refresh tokens, password reset, email verification, or rate limiting. The access token is held in memory, so refreshing the browser requires signing in again.
+
+The next work would be shared rate limiting, a longer-lived session design, measured search indexing, and an administrator audit view. Before claiming production readiness, I would also test the hosted concurrency path and design retry behavior explicitly: **an atomic purchase is not automatically an idempotent purchase**. A repeated request could buy another unit unless the API adds a mechanism such as an idempotency key.
+
+My main takeaway is that the important rules belong at the boundary where competing requests meet. For this system, that boundary is the PostgreSQL transaction.
+
+## Terms to use when explaining the project
+
+| Term | What it means here |
+| --- | --- |
+| Invariant | A rule that must always hold: no overselling, and no committed decrement without a sale record. |
+| Race condition / lost update | Concurrent buyers read the same stock and overwrite each other's decrements. |
+| Atomic update | The stock condition and decrement are evaluated as one database operation. |
+| Transaction / rollback | The stock change and purchase record persist together, or neither persists. |
+| Row-level lock | Competing updates to the same listing wait for the active transaction. |
+| Snapshot / soft delete | Preserve sale-time facts and historical links while the catalogue changes. |
+| Idempotency | Repeating one intended operation has the same effect as performing it once; this purchase API does not yet provide that guarantee. |
+| Migration / backward compatibility | Change the schema while keeping the still-running older application working. |
+| ADR | Architecture Decision Record: a short account of a choice, its alternatives, and its trade-offs. |
+
+<details>
+  <summary>A two-minute walkthrough</summary>
+
+“I built a full-stack dealership kata with React, FastAPI, and PostgreSQL. The buyer finds a listing and purchases one unit; the administrator manages stock. The interesting problem was concurrent purchases. My first version passed single-request tests, but 20 simultaneous buyers could all buy from a stock of five because they overwrote each other's quantity updates.
+
+“I replaced read-check-write with a conditional SQL update and recorded the purchase in the same transaction. PostgreSQL serializes competing updates to that listing, and requests that find no stock receive 409. The same regression test then accepted five purchases and rejected fifteen.
+
+“I preserved purchase-time details with snapshots, kept deleted listings for history, and put migrations before deployment in CI. It is a demo rather than a production dealership system. The next questions I would tackle are retry idempotency, rate limiting, and validation on the hosted stack.”
+
+</details>

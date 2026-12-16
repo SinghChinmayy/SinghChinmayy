@@ -1,0 +1,80 @@
+---
+interface Props { kind: 'race' | 'purchase' | 'delivery'; }
+const { kind } = Astro.props;
+const flows = {
+  purchase: [
+    ['React buyer', 'Confirm one unit', 'POST /api/vehicles/{id}/purchase + Bearer token'],
+    ['FastAPI', 'Authenticate the buyer', 'Validate the request and open a database session'],
+    ['PostgreSQL transaction', 'Decrement + record the sale', 'Conditional UPDATE, then INSERT the purchase snapshot'],
+    ['Commit → response', 'Return the updated listing', 'Both writes persist together; the UI receives the new stock'],
+  ],
+  delivery: [
+    ['Change on main', 'Run the required checks', 'Lint, backend tests, frontend tests/build, end-to-end journey'],
+    ['All checks pass', 'Migrate Neon', 'Alembic uses the direct database endpoint'],
+    ['Migration succeeds', 'Deploy to Vercel', 'Release the SPA and Python API against the migrated schema'],
+  ],
+};
+---
+<figure class="dealership-flow">
+  {kind === 'race' ? (
+    <>
+      <p class="flow-title">Two buyers reach the last unit</p>
+      <div class="race-columns">
+        <section>
+          <h3>Read, check, then write</h3>
+          <ol>
+            <li>A reads stock: <strong>1</strong></li>
+            <li>B reads stock: <strong>1</strong></li>
+            <li>A writes <strong>0</strong> and records a sale</li>
+            <li>B writes <strong>0</strong> and records a sale</li>
+          </ol>
+          <p class="flow-result">Two sales. One available unit.</p>
+        </section>
+        <section>
+          <h3>Conditional atomic update</h3>
+          <ol>
+            <li>A locks the row and changes <strong>1 → 0</strong></li>
+            <li>B waits for that row</li>
+            <li>A records the sale and commits</li>
+            <li>B rechecks stock: <strong>0</strong>. No update.</li>
+          </ol>
+          <p class="flow-result">One sale. B receives HTTP 409.</p>
+        </section>
+      </div>
+      <figcaption>Illustrative two-buyer interleaving. The recorded test uses 20 concurrent buyers and five units.</figcaption>
+    </>
+  ) : (
+    <>
+      <ol class="flow-steps">
+        {flows[kind].map(([label, title, detail]) => (
+          <li>
+            <span class="flow-label">{label}</span>
+            <strong>{title}</strong>
+            <span>{detail}</span>
+          </li>
+        ))}
+      </ol>
+      <figcaption>{kind === 'purchase'
+        ? 'Transaction boundary: the stock decrement and purchase record commit together. If either fails, neither should persist.'
+        : 'A failed check or migration stops the release. The old application keeps serving while migrations run, so schema changes must remain backward compatible.'}</figcaption>
+    </>
+  )}
+</figure>
+<style>
+  .dealership-flow { margin: 2rem 0; font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); }
+  .dealership-flow .flow-title { margin: 0 0 1rem; color: var(--color-text); font-weight: 600; }
+  .race-columns { display: grid; gap: 1rem; }
+  .race-columns section { padding: 1rem; border: 1px solid var(--color-rule); border-radius: var(--border-radius-md); min-width: 0; }
+  .dealership-flow h3 { margin: 0 0 1rem; font-size: 0.9375rem; line-height: 1.4; }
+  .race-columns ol { padding-left: 1.25rem; margin: 0; }
+  .race-columns li { padding-left: 0.125rem; margin-bottom: 0.75rem; }
+  .dealership-flow .flow-result { margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--color-border); color: var(--color-text); font-weight: 500; }
+  .dealership-flow .flow-steps { list-style: none; margin: 0; padding: 0; }
+  .flow-steps li { position: relative; display: grid; gap: 0.25rem; border: 1px solid var(--color-rule); border-radius: var(--border-radius-md); padding: 1rem; margin: 0 0 2rem; }
+  .flow-steps li:not(:last-child)::after { content: '↓'; position: absolute; top: 100%; left: 50%; line-height: 2rem; font-size: 1.25rem; }
+  .flow-steps li:last-child { margin-bottom: 0; }
+  .flow-label { font-size: 0.75rem; color: var(--color-text-muted); }
+  .flow-steps strong { color: var(--color-text); font-size: 0.9375rem; }
+  .dealership-flow figcaption { font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 0.75rem; }
+  @media (min-width: 600px) { .race-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

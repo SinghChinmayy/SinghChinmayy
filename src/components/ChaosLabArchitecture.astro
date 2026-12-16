@@ -1,0 +1,1107 @@
+---
+import Icon from './ChaosLabIcon.astro';
+
+interface Props {
+  kind?: 'overview' | 'architecture' | 'dependency';
+}
+
+const { kind = 'architecture' } = Astro.props;
+
+const services = [
+  { icon: 'users', name: 'Customers', detail: 'Owners & pets', store: 'customers-db · HSQLDB' },
+  { icon: 'visits', name: 'Visits', detail: 'Visit history', store: 'visits-db · HSQLDB' },
+  { icon: 'vets', name: 'Vets', detail: 'Vet directory', store: 'vets-db · HSQLDB' },
+];
+
+const platform = [
+  { icon: 'config', name: 'Config Server', detail: 'Startup config' },
+  { icon: 'discovery', name: 'Eureka', detail: 'Service registry' },
+  { icon: 'container', name: 'Admin & GenAI', detail: 'Secondary services' },
+  { icon: 'trace', name: 'Prometheus & Zipkin', detail: 'Metrics & traces' },
+];
+
+const safetyLayers = [
+  { icon: 'shield', name: 'Watchdog', detail: '1s poll · 3s breach' },
+  { icon: 'control', name: 'Kill switch', detail: 'chaoslab stop' },
+  { icon: 'fault', name: "Dead-man's switch", detail: 'Detached _expire' },
+];
+
+const sources = [
+  { icon: 'container', name: 'Compose', gives: 'which services exist, what starts first' },
+  { icon: 'probe', name: 'Docker', gives: 'what is running right now' },
+  { icon: 'discovery', name: 'Eureka', gives: 'who is registered, who is stale' },
+  { icon: 'chart', name: 'Prometheus', gives: 'who answers health scrapes' },
+  { icon: 'trace', name: 'Zipkin', gives: 'who calls whom' },
+  { icon: 'traffic', name: 'Locust', gives: 'traffic share per user action' },
+  { icon: 'config', name: 'JSON rules', gives: 'links the tools missed' },
+];
+
+// Sample popups: from reports/dependency-map.json (2026-10-10) and
+// blast_radius.analyze(snapshot, service, 'kill') run on it.
+const actions = [
+  { name: 'Owner details', share: 32.7 },
+  { name: 'List owners', share: 31.7 },
+  { name: 'List vets', share: 21.5 },
+  { name: 'Add visit', share: 7.4 },
+  { name: 'Pet types', share: 6.7 },
+];
+
+const mapServices = [
+  { name: 'Customers', link: 'manual link + source code', uses: ['Owner details', 'List owners', 'Pet types'] },
+  { name: 'Visits', link: 'manual link + source code', uses: ['Owner details', 'Add visit'] },
+  { name: 'Vets', link: 'from source code', uses: ['List vets'] },
+];
+
+type Hit = { state: 'fail' | 'wrong'; result: string; why: string };
+
+const scenarios: { id: string; name: string; hits: Record<string, Hit>; after: string }[] = [
+  {
+    id: 'visits',
+    name: 'Visits',
+    hits: {
+      'Owner details': { state: 'wrong', result: '200, visits missing', why: 'The fallback sends an empty visit list' },
+      'Add visit': { state: 'fail', result: 'Fails with 503', why: 'The gateway returns its fallback error' },
+    },
+    after: 'After the restart, visits added while it was running are gone.',
+  },
+  {
+    id: 'customers',
+    name: 'Customers',
+    hits: {
+      'Owner details': { state: 'fail', result: 'Fails with 500', why: 'The owner lookup has no fallback' },
+      'List owners': { state: 'fail', result: 'Fails with 503', why: 'The gateway returns its fallback error' },
+      'Pet types': { state: 'fail', result: 'Fails with 503', why: 'The gateway returns its fallback error' },
+    },
+    after: 'After the restart, owners and pets added while it was running are gone.',
+  },
+  {
+    id: 'vets',
+    name: 'Vets',
+    hits: {
+      'List vets': { state: 'fail', result: 'Fails with 503', why: 'The gateway returns its fallback error' },
+    },
+    after: 'No data-loss effect is predicted for Vets.',
+  },
+];
+
+const hitShare = (hits: Record<string, Hit>) =>
+  actions.reduce((sum, a) => sum + (hits[a.name] ? a.share : 0), 0);
+
+const labels = {
+  overview: 'ChaosLab system overview: plan an experiment, run it against the PetClinic sandbox, then report it',
+  architecture: 'ChaosLab architecture: application traffic, experiment control, and evidence reporting',
+  dependency: 'Owner-details dependency graph excerpt',
+};
+---
+
+<figure
+  class="chaos-diagram"
+  aria-label={labels[kind]}
+>
+  {kind === 'overview' && (
+    <>
+      <section class="chaos-zone">
+        <p class="chaos-zone__label">Plan · before anything breaks</p>
+        <ul class="chaos-sketches" aria-label="What each source gives the dependency map">
+          {sources.map((source) => (
+            <li>
+              <Icon name={source.icon} />
+              <strong>{source.name}</strong>
+              <span>{source.gives}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="chaos-connector">↓ collected from the sandbox and repo</p>
+        <div class="chaos-route">
+          <div class="chaos-node">
+            <span class="chaos-number" aria-hidden="true">1</span>
+            <div>
+              <strong><Icon name="map" /> Map dependencies</strong>
+              <span><code>depmap.py</code> writes <code>dependency-map.json</code></span>
+              <button type="button" class="chaos-open" data-chaos-open="chaos-map">See sample map</button>
+            </div>
+          </div>
+          <div class="chaos-arrow" aria-hidden="true"><b>→</b></div>
+          <div class="chaos-node">
+            <span class="chaos-number" aria-hidden="true">2</span>
+            <div>
+              <strong><Icon name="chart" /> Predict blast radius</strong>
+              <span><code>blast_radius.py</code> lists the user actions that should break</span>
+              <button type="button" class="chaos-open" data-chaos-open="chaos-blast">Try an example</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="chaos-connector chaos-connector--zone">↓ prediction written down first</p>
+
+      <section class="chaos-zone">
+        <p class="chaos-zone__label">Run · one fault, watched every second</p>
+        <div class="chaos-route">
+          <div class="chaos-node">
+            <span class="chaos-number" aria-hidden="true">3</span>
+            <div>
+              <strong><Icon name="control" /> Controller</strong>
+              <span>Preflight, steady baseline, canary visit</span>
+            </div>
+          </div>
+          <div class="chaos-arrow" aria-hidden="true"><b>→</b></div>
+          <div class="chaos-node">
+            <span class="chaos-number" aria-hidden="true">4</span>
+            <div>
+              <strong><Icon name="fault" /> Fault injector</strong>
+              <span>Docker or <code>tc netem</code>, dead-man's switch armed</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="chaos-connector">↓ injects into one allowlisted service · ↑ reverts it</p>
+
+        <div class="chaos-sandbox">
+          <p class="chaos-zone__label">PetClinic sandbox · local Docker Compose</p>
+          <div class="chaos-route">
+            <div class="chaos-node">
+              <Icon name="traffic" />
+              <div>
+                <strong>Locust</strong>
+                <span>Simulated users</span>
+              </div>
+            </div>
+            <div class="chaos-arrow" aria-hidden="true"><b>→</b></div>
+            <div class="chaos-node">
+              <Icon name="gateway" />
+              <div>
+                <strong>API Gateway</strong>
+                <span>Routing and fallbacks</span>
+              </div>
+            </div>
+          </div>
+          <p class="chaos-connector">↓</p>
+          <div class="chaos-services">
+            {services.map((service) => (
+              <div class="chaos-node chaos-node--service">
+                <div class="chaos-node__top">
+                  <Icon name={service.icon} />
+                  <div><strong>{service.name}</strong></div>
+                </div>
+                <div class="chaos-store">
+                  <Icon name="database" />
+                  <span>{service.store}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p class="chaos-sandbox__platform">Also running: Config Server, Eureka, Admin, GenAI, Prometheus, Zipkin</p>
+        </div>
+
+        <p class="chaos-connector">↓ traffic stats and owner-6 data check</p>
+
+        <div class="chaos-node">
+          <span class="chaos-number" aria-hidden="true">5</span>
+          <div>
+            <strong><Icon name="shield" /> Probes &amp; watchdog</strong>
+            <span>On a threshold breach it aborts and reverts. The kill switch and dead-man's switch back it up.</span>
+          </div>
+        </div>
+      </section>
+
+      <p class="chaos-connector chaos-connector--zone">↓ <code>runs/&lt;id&gt;/result.json</code></p>
+
+      <section class="chaos-zone">
+        <p class="chaos-zone__label">Report · no Docker needed to read it</p>
+        <div class="chaos-node">
+          <span class="chaos-number" aria-hidden="true">6</span>
+          <div>
+            <strong><Icon name="report" /> Score and publish</strong>
+            <span>Predicted vs. observed, as a read-only dashboard and dependency map</span>
+          </div>
+        </div>
+      </section>
+
+      <figcaption class="chaos-caption">
+        The whole system: the map predicts, the controller breaks one thing and puts it back, and the saved result is checked against the prediction.
+      </figcaption>
+
+      <dialog id="chaos-map" class="chaos-dialog" aria-labelledby="chaos-map-title">
+        <header class="chaos-dialog__head">
+          <h3 id="chaos-map-title">Sample dependency map</h3>
+          <form method="dialog"><button class="chaos-close">Close</button></form>
+        </header>
+
+        <div class="chaos-map-node">Users (Locust)</div>
+        <p class="chaos-connector">↓</p>
+        <div class="chaos-map-node">API Gateway</div>
+        <p class="chaos-connector">↓ calls</p>
+
+        <ul class="chaos-map-services">
+          {mapServices.map((service) => (
+            <li>
+              <strong>{service.name}</strong>
+              <em>{service.link}</em>
+              <span>Used by: {service.uses.join(', ')}</span>
+            </li>
+          ))}
+        </ul>
+
+        <p class="chaos-dialog__note">
+          Share of traffic: {actions.map((a) => `${a.name} ${Math.round(a.share)}%`).join(' · ')}. All services also need Config Server and Eureka to start.
+        </p>
+        <p class="chaos-dialog__note">Simplified from the map saved on 10 Oct 2026. Zipkin had no traces, so these links are not measured.</p>
+      </dialog>
+
+      <dialog id="chaos-blast" class="chaos-dialog" aria-labelledby="chaos-blast-title">
+        <header class="chaos-dialog__head">
+          <h3 id="chaos-blast-title">Suppose a service crashes</h3>
+          <form method="dialog"><button class="chaos-close">Close</button></form>
+        </header>
+
+        <fieldset class="chaos-picks">
+          <legend>Pick the one that fails</legend>
+          {scenarios.map((s, i) => (
+            <label><input type="radio" name="chaos-scenario" value={s.id} checked={i === 0} /> {s.name}</label>
+          ))}
+        </fieldset>
+
+        {scenarios.map((s) => (
+          <div class="chaos-scenario" data-scenario={s.id}>
+            <p class="chaos-map-node">API Gateway → <b class="chaos-dead">✕ {s.name} is down</b></p>
+            <ul class="chaos-results">
+              {actions.map((a) => {
+                const hit = s.hits[a.name];
+                return (
+                  <li data-state={hit?.state ?? 'ok'}>
+                    <strong>{a.name} <small>{Math.round(a.share)}% of traffic</small></strong>
+                    <b>{hit ? hit.result : 'No impact predicted'}</b>
+                    {hit && <span>{hit.why}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            <p class="chaos-dialog__note"><strong>Blast radius: {Math.round(hitShare(s.hits))}% of user traffic.</strong> {s.after}</p>
+          </div>
+        ))}
+
+        <p class="chaos-dialog__note">A prediction from the saved map, not a measured result.</p>
+      </dialog>
+    </>
+  )}
+
+  {kind === 'architecture' && (
+    <>
+      <section class="chaos-lane">
+        <header class="chaos-lane__head">
+          <span class="chaos-number" aria-hidden="true">1</span>
+          <div>
+            <h3 class="chaos-lane__title">Application traffic</h3>
+            <p class="chaos-lane__sub">Spring PetClinic sandbox on local Docker Compose</p>
+          </div>
+        </header>
+
+        <div class="chaos-route">
+          <div class="chaos-node">
+            <Icon name="traffic" />
+            <div>
+              <strong>Locust</strong>
+              <span>Simulated user traffic across 5 actions</span>
+            </div>
+          </div>
+          <div class="chaos-arrow" aria-hidden="true">
+            <span>HTTP</span>
+            <b>→</b>
+          </div>
+          <div class="chaos-node">
+            <Icon name="gateway" />
+            <div>
+              <strong>API Gateway</strong>
+              <span>Routes requests &amp; runs fallbacks</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="chaos-connector">↓ routes &amp; aggregates across Spring Boot services</p>
+
+        <div class="chaos-services">
+          {services.map((service) => (
+            <div class="chaos-node chaos-node--service">
+              <div class="chaos-node__top">
+                <Icon name={service.icon} />
+                <div>
+                  <strong>{service.name}</strong>
+                  <span>{service.detail}</span>
+                </div>
+              </div>
+              <div class="chaos-store">
+                <Icon name="database" />
+                <span>{service.store}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div class="chaos-strip" aria-label="Supporting platform and observability services">
+          {platform.map((item) => (
+            <div class="chaos-chip">
+              <Icon name={item.icon} />
+              <div>
+                <strong>{item.name}</strong>
+                <span>{item.detail}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="chaos-lane">
+        <header class="chaos-lane__head">
+          <span class="chaos-number" aria-hidden="true">2</span>
+          <div>
+            <h3 class="chaos-lane__title">Experiment control</h3>
+            <p class="chaos-lane__sub">Python controller · outside the user request path</p>
+          </div>
+        </header>
+
+        <div class="chaos-route">
+          <div class="chaos-node">
+            <Icon name="control" />
+            <div>
+              <strong>Controller</strong>
+              <span>Preflight, prediction, baseline &amp; canary</span>
+            </div>
+          </div>
+          <div class="chaos-arrow" aria-hidden="true">
+            <span>injects</span>
+            <b>→</b>
+          </div>
+          <div class="chaos-node">
+            <Icon name="fault" />
+            <div>
+              <strong>Fault injector</strong>
+              <span>1 allowlisted target (Docker / netem)</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="chaos-connector">↓ every second during fault &amp; recovery</p>
+
+        <div class="chaos-route">
+          <div class="chaos-node">
+            <Icon name="probe" />
+            <div>
+              <strong>Live probes</strong>
+              <span>Locust stats + async owner-6 visit check</span>
+            </div>
+          </div>
+          <div class="chaos-arrow" aria-hidden="true">
+            <span>feeds</span>
+            <b>→</b>
+          </div>
+          <div class="chaos-node">
+            <Icon name="shield" />
+            <div>
+              <strong>Watchdog &amp; revert</strong>
+              <span>Aborts &amp; restores on threshold breach</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chaos-strip chaos-strip--3" aria-label="Safety layers">
+          {safetyLayers.map((layer) => (
+            <div class="chaos-chip">
+              <Icon name={layer.icon} />
+              <div>
+                <strong>{layer.name}</strong>
+                <span>{layer.detail}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="chaos-lane">
+        <header class="chaos-lane__head">
+          <span class="chaos-number" aria-hidden="true">3</span>
+          <div>
+            <h3 class="chaos-lane__title">Evidence &amp; reporting</h3>
+            <p class="chaos-lane__sub">Saved snapshots &amp; read-only HTML, no live fault controls</p>
+          </div>
+        </header>
+
+        <div class="chaos-route">
+          <div class="chaos-node">
+            <Icon name="map" />
+            <div>
+              <strong>Dependency snapshot</strong>
+              <span>Compose, Docker, Eureka, Prometheus, Zipkin, Locust &amp; JSON rules</span>
+            </div>
+          </div>
+          <div class="chaos-arrow" aria-hidden="true">
+            <span>builds</span>
+            <b>→</b>
+          </div>
+          <div class="chaos-node">
+            <Icon name="report" />
+            <div>
+              <strong>Read-only dashboard</strong>
+              <span>Mermaid map, run JSON, audit log &amp; prediction score</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="chaos-note">
+          Before injection, the snapshot feeds qualitative blast-radius prediction. Live watchdog decisions use Locust stats and the owner-details probe, while Prometheus and Zipkin feed the map and infrastructure view.
+        </p>
+      </section>
+
+      <figcaption class="chaos-caption">
+        Three planes keep fault control outside normal user traffic: PetClinic handles requests, the Python controller bounds and reverts one fault at a time, and saved JSON drives the read-only dashboard.
+      </figcaption>
+    </>
+  )}
+
+  {kind === 'dependency' && (
+    <>
+      <div class="chaos-dep-entry">
+        <div class="chaos-node">
+          <Icon name="traffic" />
+          <div>
+            <strong>Users / Locust</strong>
+            <span><code>GET /api/gateway/owners/6</code></span>
+          </div>
+        </div>
+        <p class="chaos-connector">↓ HTTP request</p>
+        <div class="chaos-node">
+          <Icon name="gateway" />
+          <div>
+            <strong>API Gateway</strong>
+            <span><code>ApiGatewayController</code> aggregates owner &amp; visits</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chaos-branches">
+        <div class="chaos-branch">
+          <p class="chaos-connector">↓ owner + pets (manual correction)</p>
+          <div class="chaos-node chaos-node--service">
+            <div class="chaos-node__top">
+              <Icon name="users" />
+              <div>
+                <strong>Customers</strong>
+                <span>Source-backed route</span>
+              </div>
+            </div>
+            <div class="chaos-store">
+              <Icon name="database" />
+              <span>customers-db · in-process HSQLDB</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chaos-branch">
+          <p class="chaos-connector">↓ visit history (manual correction)</p>
+          <div class="chaos-node chaos-node--service">
+            <div class="chaos-node__top">
+              <Icon name="visits" />
+              <div>
+                <strong>Visits</strong>
+                <span>Source-backed route</span>
+              </div>
+            </div>
+            <div class="chaos-store">
+              <Icon name="database" />
+              <span>visits-db · in-process HSQLDB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chaos-fallback">
+        <Icon name="fault" />
+        <p>
+          <strong>Silent degradation:</strong> When Visits crashes or stalls, the gateway's circuit-breaker fallback returns <strong>HTTP 200 with zero visits</strong>. Restarting the container restores health, but in-memory HSQLDB loses prior writes.
+        </p>
+      </div>
+
+      <div class="chaos-strip chaos-strip--2" aria-label="Startup platform dependencies">
+        <div class="chaos-chip">
+          <Icon name="config" />
+          <div>
+            <strong>Config Server</strong>
+            <span>Needed at startup</span>
+          </div>
+        </div>
+        <div class="chaos-chip">
+          <Icon name="discovery" />
+          <div>
+            <strong>Eureka</strong>
+            <span>Service discovery at startup</span>
+          </div>
+        </div>
+      </div>
+
+      <figcaption class="chaos-caption">
+        Focused excerpt of the owner-details path from <code>reports/dependency-map.json</code>. Because WebClient dropped Zipkin trace context, these edges come from source-backed manual corrections rather than recent Zipkin spans.
+      </figcaption>
+    </>
+  )}
+</figure>
+
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    const opener = target.closest<HTMLElement>('[data-chaos-open]');
+    if (opener) {
+      (document.getElementById(opener.dataset.chaosOpen!) as HTMLDialogElement | null)?.showModal();
+    } else if (target.matches('dialog.chaos-dialog')) {
+      (target as HTMLDialogElement).close(); // click on the backdrop
+    }
+  });
+</script>
+
+<style>
+  .chaos-diagram {
+    margin: 1.75rem 0;
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .chaos-lane {
+    padding: 1.15rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg);
+  }
+
+  .chaos-lane + .chaos-lane {
+    margin-top: 0.875rem;
+  }
+
+  .chaos-lane__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .chaos-number {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    background: var(--color-bg-elevated);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .chaos-diagram .chaos-lane__title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text);
+  }
+
+  .chaos-diagram .chaos-lane__sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-route,
+  .chaos-services,
+  .chaos-branches,
+  .chaos-strip {
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .chaos-node {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    min-width: 0;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg);
+  }
+
+  .chaos-node--service {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .chaos-node__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .chaos-node :global(svg),
+  .chaos-chip :global(svg),
+  .chaos-fallback :global(svg) {
+    flex-shrink: 0;
+    color: var(--color-text);
+  }
+
+  .chaos-node strong,
+  .chaos-node span,
+  .chaos-chip strong,
+  .chaos-chip span {
+    display: block;
+  }
+
+  .chaos-node strong {
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .chaos-node span {
+    margin-top: 0.15rem;
+    font-size: 0.78125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .chaos-store {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+  }
+
+  .chaos-store :global(svg) {
+    width: 15px;
+    height: 15px;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-store span {
+    margin-top: 0;
+    font-size: 0.75rem;
+  }
+
+  .chaos-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-arrow b {
+    transform: rotate(90deg);
+    font-weight: 400;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--color-text);
+  }
+
+  .chaos-diagram .chaos-connector {
+    margin: 0.55rem 0;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-strip {
+    margin-top: 0.75rem;
+    padding: 0.65rem;
+    border: 1px dashed var(--color-rule);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .chaos-chip {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .chaos-chip :global(svg) {
+    width: 16px;
+    height: 16px;
+    margin-top: 0.125rem;
+  }
+
+  .chaos-chip strong {
+    color: var(--color-text);
+    font-size: 0.78125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .chaos-chip span {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .chaos-diagram .chaos-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+
+  .chaos-zone {
+    padding: 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+  }
+
+  .chaos-diagram .chaos-zone__label {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-sandbox {
+    padding: 0.75rem;
+    border: 1px dashed var(--color-text-muted);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .chaos-diagram .chaos-sandbox__platform {
+    margin: 0.65rem 0 0;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-diagram .chaos-sketches {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* uneven radii and a slight tilt give the hand-drawn look */
+  .chaos-diagram .chaos-sketches li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 0 1 calc(50% - 0.3rem);
+    margin: 0;
+    padding: 0.6rem 0.45rem;
+    border: 1.5px solid var(--color-text-muted);
+    border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+    text-align: center;
+    transform: rotate(-0.8deg);
+  }
+
+  .chaos-diagram .chaos-sketches li:nth-child(even) {
+    border-radius: 14px 225px 14px 255px / 255px 14px 225px 14px;
+    transform: rotate(0.8deg);
+  }
+
+  .chaos-sketches :global(svg) {
+    color: var(--color-text);
+  }
+
+  .chaos-sketches strong {
+    margin-top: 0.2rem;
+    color: var(--color-text);
+    font-size: 0.8125rem;
+  }
+
+  .chaos-sketches span {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .chaos-diagram .chaos-connector--zone {
+    color: var(--color-text);
+  }
+
+  .chaos-node strong :global(svg) {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin-right: 0.15rem;
+    vertical-align: -0.15em;
+  }
+
+  .chaos-node .chaos-number {
+    display: inline-grid;
+    margin-top: 0;
+  }
+
+  .chaos-node code {
+    overflow-wrap: anywhere;
+  }
+
+  .chaos-node:has(.chaos-open) {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .chaos-node:has(.chaos-open):hover {
+    border-color: var(--color-text);
+  }
+
+  .chaos-open {
+    margin-top: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* the whole card is the click target */
+  .chaos-open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .chaos-dialog {
+    --chaos-bad: #d64545;
+    --chaos-warn: #b7791f;
+    width: min(36rem, calc(100vw - 2rem));
+    max-height: 85vh;
+    margin: auto;
+    padding: 1.15rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg);
+    color: var(--color-text-secondary);
+  }
+
+  .chaos-dialog::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  .chaos-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .chaos-diagram .chaos-dialog__head h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--color-text);
+  }
+
+  .chaos-close {
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .chaos-diagram .chaos-map-node {
+    width: fit-content;
+    margin: 0 auto;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+    color: var(--color-text);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .chaos-diagram .chaos-map-services,
+  .chaos-diagram .chaos-results {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chaos-diagram .chaos-map-services li,
+  .chaos-diagram .chaos-results li {
+    margin: 0;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+  }
+
+  .chaos-map-services li {
+    border-style: dashed !important;
+  }
+
+  .chaos-map-services :is(strong, em, span),
+  .chaos-results :is(strong, b, span) {
+    display: block;
+  }
+
+  .chaos-map-services strong,
+  .chaos-results strong,
+  .chaos-dialog__note strong {
+    color: var(--color-text);
+  }
+
+  .chaos-map-services em,
+  .chaos-results small {
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    font-weight: 400;
+  }
+
+  .chaos-diagram .chaos-results li[data-state='fail'] {
+    border-color: var(--chaos-bad);
+  }
+
+  .chaos-diagram .chaos-results li[data-state='wrong'] {
+    border-color: var(--chaos-warn);
+  }
+
+  .chaos-results li[data-state='fail'] b,
+  .chaos-dead {
+    color: var(--chaos-bad);
+  }
+
+  .chaos-results li[data-state='wrong'] b {
+    color: var(--chaos-warn);
+  }
+
+  .chaos-results li[data-state='ok'] b {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .chaos-diagram .chaos-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    border: 0;
+    color: var(--color-text);
+  }
+
+  .chaos-picks legend {
+    margin-bottom: 0.35rem;
+    color: var(--color-text-muted);
+  }
+
+  .chaos-scenario {
+    display: none;
+  }
+
+  .chaos-scenario .chaos-results {
+    margin-top: 0.75rem;
+  }
+
+  .chaos-dialog:has([value='visits']:checked) [data-scenario='visits'],
+  .chaos-dialog:has([value='customers']:checked) [data-scenario='customers'],
+  .chaos-dialog:has([value='vets']:checked) [data-scenario='vets'] {
+    display: block;
+  }
+
+  .chaos-diagram .chaos-dialog__note {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .chaos-dep-entry {
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+
+  .chaos-fallback {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-top: 0.875rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .chaos-fallback :global(svg) {
+    width: 18px;
+    height: 18px;
+    margin-top: 0.15rem;
+  }
+
+  .chaos-diagram .chaos-fallback p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+
+  .chaos-diagram .chaos-caption {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+    text-align: left;
+  }
+
+  .chaos-diagram code {
+    font-size: 0.75rem;
+    padding: 0.08rem 0.28rem;
+  }
+
+  @media (min-width: 560px) {
+    .chaos-diagram .chaos-sketches li {
+      flex-basis: calc(25% - 0.45rem);
+    }
+
+    .chaos-route {
+      grid-template-columns: minmax(0, 1fr) 3.5rem minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    .chaos-arrow {
+      align-self: center;
+    }
+
+    .chaos-arrow b {
+      transform: none;
+    }
+
+    .chaos-services {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .chaos-branches,
+    .chaos-strip,
+    .chaos-strip--2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .chaos-strip--3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

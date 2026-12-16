@@ -1,0 +1,308 @@
+---
+interface WalkthroughItem {
+  label: string;
+  slug: string;
+}
+
+interface Props {
+  items: WalkthroughItem[];
+  title?: string;
+  desktopLabel?: string;
+}
+
+const { items, title = "Walk through the story", desktopLabel = "Walkthrough" } = Astro.props;
+---
+
+{items.length > 0 && (
+  <nav class="walkthrough-nav" aria-label={title}>
+    <button
+      class="walkthrough-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="walkthrough-list"
+    >
+      <span class="walkthrough-toggle-title">{title}</span>
+      <span class="walkthrough-toggle-count">{items.length} topics</span>
+    </button>
+
+    <p class="walkthrough-heading" aria-hidden="true">{desktopLabel}</p>
+
+    <ul class="walkthrough-list" id="walkthrough-list">
+      {items.map((item, index) => (
+        <li class="walkthrough-item">
+          <a
+            href={`#${item.slug}`}
+            class:list={["walkthrough-link", { "is-active": index === 0 }]}
+            data-walkthrough-target={item.slug}
+            aria-current={index === 0 ? "location" : undefined}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<style>
+  .walkthrough-nav {
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 2rem;
+  }
+
+  .walkthrough-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    color: var(--color-text-secondary);
+  }
+
+  .walkthrough-toggle:hover .walkthrough-toggle-title {
+    color: var(--color-text);
+  }
+
+  .walkthrough-toggle-title {
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .walkthrough-toggle-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .walkthrough-heading {
+    display: none;
+  }
+
+  .walkthrough-list {
+    list-style: none;
+    padding: 0 0 0.75rem;
+    margin: 0;
+    display: none;
+  }
+
+  .walkthrough-list.is-open {
+    display: block;
+  }
+
+  .walkthrough-item {
+    margin: 0;
+  }
+
+  .walkthrough-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.25rem 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+  }
+
+  .walkthrough-link:hover {
+    color: var(--color-text);
+  }
+
+  .walkthrough-link.is-active {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+  @media (min-width: 1024px) {
+    .walkthrough-nav {
+      border-top: 0;
+      border-bottom: 0;
+      margin-bottom: 0;
+    }
+
+    .walkthrough-toggle {
+      display: none;
+    }
+
+    .walkthrough-heading {
+      display: block;
+      margin: 0 0 0.625rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--color-text-muted);
+    }
+
+    .walkthrough-list,
+    .walkthrough-list.is-open {
+      display: block;
+      padding: 0;
+      border-left: 1px solid var(--color-border);
+    }
+
+    .walkthrough-link {
+      min-height: 1.875rem;
+      padding: 0.25rem 0 0.25rem 0.75rem;
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      border-left: 2px solid transparent;
+      margin-left: -1px;
+    }
+
+    .walkthrough-link:hover {
+      color: var(--color-text);
+    }
+
+    .walkthrough-link.is-active {
+      color: var(--color-text);
+      font-weight: 500;
+      border-left-color: var(--color-text);
+    }
+  }
+</style>
+
+<script>
+  let cleanupWalkthrough: (() => void) | null = null;
+
+  function initWalkthrough() {
+    cleanupWalkthrough?.();
+    cleanupWalkthrough = null;
+
+    const nav = document.querySelector<HTMLElement>('.walkthrough-nav');
+    if (!nav) return;
+
+    const toggle = nav.querySelector<HTMLButtonElement>('.walkthrough-toggle');
+    const list = nav.querySelector<HTMLElement>('.walkthrough-list');
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('.walkthrough-link'));
+    if (links.length === 0) return;
+
+    const setActive = (slug: string) => {
+      links.forEach((link) => {
+        const active = link.dataset.walkthroughTarget === slug;
+        link.classList.toggle('is-active', active);
+        if (active) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    };
+
+    const ensureTargetExpanded = (slug: string) => {
+      const target = document.getElementById(slug);
+      if (!target) return;
+      if (target instanceof HTMLDetailsElement) {
+        target.open = true;
+      }
+      const parentDetails = target.closest('details');
+      if (parentDetails) {
+        parentDetails.open = true;
+      }
+    };
+
+    const onToggle = () => {
+      if (!toggle || !list) return;
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
+      list.classList.toggle('is-open', !expanded);
+    };
+
+    toggle?.addEventListener('click', onToggle);
+
+    let observer: IntersectionObserver | null = null;
+    let lockUntil = 0;
+
+    const onLinkClick = (event: MouseEvent) => {
+      const link = event.currentTarget as HTMLAnchorElement;
+      const slug = link.dataset.walkthroughTarget;
+      if (!slug) return;
+
+      ensureTargetExpanded(slug);
+      lockUntil = Date.now() + 500;
+      setActive(slug);
+
+      if (toggle && list && window.innerWidth < 1024) {
+        toggle.setAttribute('aria-expanded', 'false');
+        list.classList.remove('is-open');
+      }
+    };
+
+    links.forEach((link) => link.addEventListener('click', onLinkClick));
+
+    const targets = links
+      .map((link) => {
+        const slug = link.dataset.walkthroughTarget;
+        return slug ? document.getElementById(slug) : null;
+      })
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (targets.length > 0 && 'IntersectionObserver' in window) {
+      const visible = new Set<string>();
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              visible.add(entry.target.id);
+            } else {
+              visible.delete(entry.target.id);
+            }
+          });
+
+          if (Date.now() < lockUntil) return;
+
+          if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8) {
+            setActive(targets[targets.length - 1].id);
+            return;
+          }
+
+          const firstVisible = targets.find((el) => visible.has(el.id));
+          if (firstVisible) {
+            setActive(firstVisible.id);
+            return;
+          }
+
+          // Fallback to the last section whose top scrolled above the trigger band
+          const triggerY = window.innerHeight * 0.3;
+          let current = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= triggerY) {
+              current = el.id;
+            }
+          }
+          setActive(current);
+        },
+        {
+          rootMargin: '-12% 0px -65% 0px',
+          threshold: 0,
+        },
+      );
+
+      targets.forEach((el) => observer!.observe(el));
+    }
+
+    if (window.location.hash) {
+      const initialSlug = window.location.hash.slice(1);
+      if (targets.some((el) => el.id === initialSlug)) {
+        ensureTargetExpanded(initialSlug);
+        setActive(initialSlug);
+      }
+    }
+
+    cleanupWalkthrough = () => {
+      toggle?.removeEventListener('click', onToggle);
+      links.forEach((link) => link.removeEventListener('click', onLinkClick));
+      observer?.disconnect();
+    };
+  }
+
+  document.addEventListener('astro:page-load', initWalkthrough);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupWalkthrough?.();
+    cleanupWalkthrough = null;
+  });
+</script>

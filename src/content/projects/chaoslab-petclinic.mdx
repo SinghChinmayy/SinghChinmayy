@@ -201,30 +201,126 @@ status: completed
 order: 3
 domain: backend-systems
 showBodyFirst: true
+storyLayout: true
 repo: https://github.com/SinghChinmayy/chaoslab-petclinic
 demo: https://singhchinmayy.github.io/chaoslab-petclinic/
 nowBuilding: Guarded chaos experiments for the Spring PetClinic microservices, with a recorded Visits crash that returned HTTP 200 while visits were missing.
 relatedProjects: []
 ---
 
+import ChaosLabArchitecture from '../../components/ChaosLabArchitecture.astro';
+
 > Local sandbox prototype built around a saved recording, not a production fault-injection service.
 
-## Overall Architecture
+## HTTP 200. Zero visits.
 
-ChaosLab maps service dependencies, predicts blast radius before injection, runs one bounded fault at a time against an allowlisted Spring PetClinic container, and monitors both Prometheus metrics and an owner-data semantic probe so silent `HTTP 200` degradations get caught and reverted automatically:
+I built ChaosLab over two days to test a simple question against the **Spring PetClinic** microservices: what happens when a downstream service dies, but the API gateway hides the failure? In the recorded crash of `visits-service`, the gateway kept answering **`HTTP 200`** while **all six baseline visits vanished** from the owner-details response. Plain HTTP error-rate monitoring looked fine; only a data-completeness probe caught the silent outage.
 
-![ChaosLab architecture: Python controller checks baseline health, injects one bounded fault into Spring PetClinic on Docker Compose, polls Prometheus/Locust/Zipkin every second via a watchdog with kill and dead-man switches, and detects silent HTTP 200 responses with missing visit data.](./_assets/chaoslab-petclinic/architecture.svg)
+ChaosLab wraps the local Docker Compose sandbox with a Python experiment controller. It maps service dependencies, predicts which user actions should break before anything is touched, injects one bounded fault into an allowlisted container, watches both live traffic and response correctness every second, and reverts automatically before publishing a read-only dashboard and dependency map.
 
-## What's Built
+**Walk through the story:** [Overview](#the-whole-system-at-a-glance) · [The blind spot](#why-status-codes-lied) · [Architecture](#the-architecture-around-petclinic) · [Dependency graph](#mapping-dependencies-before-breaking-anything) · [Safety & control](#running-one-bounded-fault-safely) · [Recorded crash](#what-happened-when-visits-crashed) · [Boundaries](#keeping-the-boundaries-honest)
 
-- **Dependency analysis**: A map combining source-backed PetClinic semantics with Docker Compose, Eureka, Prometheus, Zipkin, and Locust observations, with uncertain and stale evidence labelled
-- **Qualitative prediction**: Which user actions become unavailable or degraded for a selected service failure, including gateway fallbacks
-- **Controlled injection**: Crash, freeze, network delay, packet loss, CPU starvation, and traffic spike against allowlisted local services
-- **Safety and recovery**: Healthy-baseline check, watchdog thresholds, a kill switch, and a dead-man's switch
-- **Measured outcomes**: Per-run timelines and audit events, plus a comparison of predicted and observed responses
+## The whole system at a glance
 
-## What's Next
+Every experiment follows one loop: **plan** from a dependency map, **run** a single bounded fault against the sandbox, then **report** what happened against what was predicted. The numbers show the order.
 
-- **AI planner and analysis agent**: Described in the repository as planned; the current controller provides the safety boundary and evidence they would use
-- **Re-record the Visits run**: The committed recording predates the canary-visit check and still shows "recovery not confirmed"
-- **Fresher map**: The published dependency map is a snapshot, so runtime observations become stale as time passes
+<ChaosLabArchitecture kind="overview" />
+
+1. **Map.** Work out what depends on what, and record where each link came from.
+2. **Predict.** Write down which user actions should break, before touching anything.
+3. **Check.** Refuse to start unless the system is healthy, then write a canary visit that must survive.
+4. **Break.** Inject one bounded fault into one allowlisted service.
+5. **Watch.** Check traffic and data correctness every second, and revert on a breach.
+6. **Score.** Compare the prediction with what users actually got.
+
+## Why status codes lied
+
+When a user opens owner details (`GET /api/gateway/owners/6`), the `api-gateway` fans out to `customers-service` for the owner and pets, and to `visits-service` for visit history. Because the gateway defines a fallback for visits, losing `visits-service` does not produce a `500` or `503`. The gateway returns **`HTTP 200`** with an empty visits list.
+
+If your chaos experiment only checks HTTP status codes, that run passes. So ChaosLab splits "did the request succeed?" from **"did the user get their data?"** by checking the actual visit IDs returned for a known fixture owner alongside Locust's traffic metrics.
+
+## The architecture around PetClinic
+
+ChaosLab stays outside the normal user request path. Read the setup in three planes: **PetClinic serves simulated traffic, the Python controller runs bounded fault experiments, and saved JSON drives a static read-only dashboard.**
+
+<ChaosLabArchitecture />
+
+Each plane has a single job:
+
+- **Application traffic** runs inside Docker Compose: Locust drives five user actions through `api-gateway` into `customers-service`, `visits-service`, and `vets-service` (each backed by its own in-process HSQLDB store), supported by `config-server`, Eureka `discovery-server`, `admin-server`, `genai-service`, Prometheus, and Zipkin.
+- **Experiment control** runs from the Python CLI (`chaoslab/experiment.py`). It checks steady-state health, writes a canary visit, arms safety timers, injects one fault via Docker or `tc netem`, and polls Locust plus an asynchronous owner-details probe every second.
+- **Evidence and reporting** reads saved artifacts (`reports/dependency-map.json` and `runs/<id>/result.json`) to render a standalone HTML dashboard (`reports/dashboard.html`) and dependency map (`docs/index.html`). The dashboard has no link to the fault injector.
+
+## Mapping dependencies before breaking anything
+
+Before injecting a fault, ChaosLab builds a dependency snapshot with `python3.11 -m chaoslab map` so it can predict the blast radius—and hit a real observability snag right away.
+
+When I captured the published snapshot, **Zipkin returned 0 traces and 0 call edges** from the last 15 minutes. Looking at `ApiGatewayController.java` explained why: the gateway calls `customers-service` and `visits-service` using Spring `WebClient`, dropping trace context along that path so Zipkin only saw the gateway span. Rather than pretending missing telemetry meant no dependency, ChaosLab merges runtime observations with source-backed rules and explicit overrides.
+
+<ChaosLabArchitecture kind="dependency" />
+
+### The Mermaid snippet behind the map
+
+A shortened excerpt of the generated graph around `api-gateway`, trimmed for readability:
+
+```mermaid
+flowchart LR
+  users(["Users (Locust)"])
+  subgraph app["App services"]
+    api_gateway["api-gateway<br/>31% of requests, 1 instance"]
+    customers_service["customers-service<br/>35% of requests, 1 instance"]
+    visits_service["visits-service<br/>20% of requests, 1 instance"]
+  end
+  subgraph platform["Platform"]
+    config_server["config-server<br/>traffic unknown, 1 instance"]
+    discovery_server["discovery-server<br/>traffic unknown, 1 instance"]
+  end
+  users ==> api_gateway
+  api_gateway -.->|"manual correction"| customers_service
+  api_gateway -.->|"manual correction"| visits_service
+  api_gateway -.->|"config at startup"| config_server
+  api_gateway -.->|"discovery at startup"| discovery_server
+```
+
+The arrow shapes encode how confident the map is:
+
+- **Thick arrow (`==>`)**: incoming user traffic measured from Locust.
+- **Solid arrow (`-->`)**: either runtime calls observed in Zipkin (labeled with call/error counts) or a source-backed feature relationship from `dependency-semantics.json`.
+- **Dashed arrow (`-.->`)**: documented manual corrections (`map-overrides.json`), inferred persistence (`customers-db`, `visits-db`, `vets-db`), or startup-only dependencies (`config at startup`, `discovery at startup`).
+
+### How the graph is built and drawn
+
+Every call to `python3.11 -m chaoslab map` runs a five-stage pipeline in [`chaoslab/depmap.py`](https://github.com/SinghChinmayy/chaoslab-petclinic/blob/main/chaoslab/depmap.py):
+
+1. **Discover the inventory.** `depmap.build()` parses PetClinic's `docker-compose.yml` for containers, roles, and `depends_on` startup edges, queries Docker for live container counts, and cross-checks Eureka registrations to flag stale instances.
+2. **Attach telemetry without overclaiming.** Prometheus contributes scrape health (without treating a healthy scrape as proof of service-to-service calls), Locust supplies per-action traffic share, and Zipkin contributes runtime spans when present.
+3. **Reconcile rules and overrides.** `dependency_model.enrich()` merges source-backed feature contracts from `dependency-semantics.json` and documented fixes from `map-overrides.json`. Every edge keeps its provenance and timestamp; missing telemetry stays labeled `unknown` instead of defaulting to zero impact.
+4. **Serialize the snapshot and predict impact.** `reports/dependency-map.json` stores the full graph, warnings, and source freshness. Before any fault runs, `blast_radius.analyze()` traverses this snapshot by phase (`runtime` vs `startup_restart`) and failure mode (`unavailable`, `unresponsive`, `slow`, `intermittent`) to write down qualitative predictions for each user action.
+5. **Generate Mermaid and static HTML.** `depmap.mermaid()` normalizes container names into safe Mermaid IDs, groups nodes into `App services`, `Platform`, and cylinder datastores, and emits the labeled `flowchart LR` text. The HTML exporter embeds that text inside `<pre class="mermaid">` and loads **Mermaid 11.4.1** in the browser with `securityLevel: "strict"`, writing both `docs/index.html` and `reports/dependency-map.html`.
+
+[Explore the complete saved map](https://singhchinmayy.github.io/chaoslab-petclinic/) · [Map builder and Mermaid renderer](https://github.com/SinghChinmayy/chaoslab-petclinic/blob/main/chaoslab/depmap.py) · [Architecture and evidence contracts](https://github.com/SinghChinmayy/chaoslab-petclinic/blob/main/docs/architecture.md)
+
+## Running one bounded fault safely
+
+An experiment tool that can break a container and leave it broken is a liability. So `chaoslab/experiment.py`, `chaoslab/safety.py`, and `chaoslab/faults.py` treat safety as four independent boundaries around a fixed lifecycle:
+
+1. **Preflight and allowlist (`safety.preflight`).** Only containers carrying the `chaoslab.target=true` Docker label can be targeted, and only when healthy with no other fault active (enforced via `fcntl.flock` on `.state.lock`). Each fault class also enforces hard parameter bounds—for example `1..5000 ms` on network delay, `1..100%` on packet loss, and a `300s` max duration.
+2. **Steady-state baseline and canary visit.** Before touching anything, the controller samples Locust for 20 seconds and refuses to start if throughput is below `0.5 rps`, errors exceed `5%`, or baseline `p95` is already over half the `2000ms` limit. It then verifies owner `6` has at least four visits and writes a fresh **canary visit** (`POST /api/visit/owners/6/pets/7/visits`) whose ID must survive the fault.
+   - *Why the canary was needed:* in the first version (`commit 235772f`), Locust also wrote visits to owner `6`, causing the fixture to balloon past `360` visits with no stable baseline. Stopping Locust from mutating owner `6` and writing a deterministic canary per run turned data-loss detection into an exact set-difference check (`expected_visit_ids - observed_ids`).
+3. **Arming before injection.** Before running `docker kill`, `docker pause`, or attaching a `tc qdisc netem` helper container, the controller registers the fault and spawns a detached **dead-man's switch** (`python3 -m chaoslab _expire <id> <timestamp>`) scheduled `30s` past the planned end. Network faults also embed a `sleep` and `TERM` trap inside the helper container itself so `netem` rules self-clean even if the Python process is `SIGKILL`ed.
+4. **The 1-second watchdog loop.** Every second (`TICK_S = 1.0`), `experiment.py` samples Locust (`rps`, `error_rate`, `p95_ms`) and runs `semantic_probe.check()` on a background daemon thread so a hanging HTTP call never blocks the watchdog. If error rate exceeds `25%`, `p95` exceeds `2000ms`, throughput drops below `30%` of baseline for `3` consecutive seconds, or the correctness probe reports `degraded`, `data_lost`, or `unavailable`, the watchdog aborts and reverts immediately. A manual kill switch (`python3 -m chaoslab stop`) can also revert everything from any terminal.
+
+## What happened when Visits crashed
+
+In the committed recording (`demo/visits-failure.json`, captured on `2026-10-10`), ChaosLab crashed `visits-service` with `SIGKILL` against a healthy baseline of `4.85 rps`, `0%` errors, and `54ms` p95 latency:
+
+- **What users saw:** `GET /api/gateway/owners/6` continued returning **`HTTP 200`**, but **all six baseline visits were missing** (`correctness: "degraded"`).
+- **Why it reverted:** after **`9.3 seconds`**, the watchdog aborted because overall throughput dropped to `0.4 rps` (below `30%` of the `4.8 rps` baseline for three seconds in a row) and restarted `visits-service`.
+- **Why recovery was subtle:** the final probe in that early recording still lacked two visits, so the run logged recovery as unconfirmed. Because PetClinic runs in-memory HSQLDB inside each container, restarting `visits-service` restores healthy `200` responses while permanently losing prior writes. Commit `235772f` later separated those two facts—marking a responsive container with missing canary/baseline visits as recovered with **`data_lost`** rather than stuck forever waiting for lost rows to reappear.
+- **How predictions are scored:** commit `052785c` fixed another edge case where requests hanging behind the gateway's `10s` timeout only failed *after* the fault was reverted. Predictions are now scored across the full disturbance window (from injection until steady service returns), and any action with fewer than `3` finished requests stays **`unobserved`** rather than falsely contradicting the dependency model.
+
+## Keeping the boundaries honest
+
+- **Local prototype, not production:** ChaosLab has only ever run against PetClinic on local Docker Compose (`2 days` of build time).
+- **Operator-chosen faults:** `faults.py` includes summaries and hard parameter bounds designed for a future AI planner and analysis agent, but those agent interfaces are not implemented yet.
+- **Stale snapshot by design:** the published map reflects `2026-10-10` with empty Zipkin traces, and the committed demo recording predates the canary-visit check (`13.1s` recovery with `379/383` lost visits comes from a later local run in commit `235772f`, not the committed JSON).

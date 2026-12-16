@@ -5,6 +5,7 @@ import StructuredData from "../../components/StructuredData.astro";
 import BackLink from "../../components/BackLink.astro";
 import RelatedContent from "../../components/RelatedContent.astro";
 import ImpactMetrics from "../../components/ImpactMetrics.astro";
+import WalkthroughIndex from "../../components/WalkthroughIndex.astro";
 import { getCollection, getEntry, render } from "astro:content";
 import { calculateReadingTime, formatReadingTime } from "../../utils/readingTime";
 
@@ -22,7 +23,7 @@ if (!project) {
   return Astro.redirect("/404");
 }
 
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
 
 const {
   title,
@@ -45,11 +46,46 @@ const {
   limitations,
   relatedProjects,
   showBodyFirst,
+  storyLayout,
+  walkthrough,
   status,
   repo,
   demo,
   links,
 } = project.data;
+
+const NotesWrapper = storyLayout ? "details" : "div";
+
+const bodyHeadings = headings
+  .filter((h) => h.depth === 2)
+  .map((h) => ({ label: h.text, slug: h.slug }));
+
+const structuredSections = [
+  { label: "Overview", slug: "overview" },
+  { label: "Problem", slug: "problem" },
+  { label: "Constraints", slug: "constraints" },
+  { label: "Implementation", slug: "implementation" },
+  { label: "Key Decisions", slug: "key-decisions" },
+  ...(challenge ? [{ label: "Engineering Challenge", slug: "engineering-challenge" }] : []),
+  { label: "Evidence", slug: "evidence" },
+  ...(limitations.length > 0 ? [{ label: "Limitations", slug: "limitations" }] : []),
+  { label: "Learnings", slug: "learnings" },
+  { label: "Tech Stack", slug: "tech-stack" },
+];
+
+const referenceSections = storyLayout
+  ? [{ label: "Technical appendix", slug: "technical-appendix" }]
+  : structuredSections;
+
+const walkthroughItems =
+  walkthrough && walkthrough.length > 0
+    ? walkthrough
+    : showBodyFirst
+      ? [...bodyHeadings, ...referenceSections]
+      : [...referenceSections, ...bodyHeadings];
+
+const hasWalkthrough = walkthroughItems.length > 0;
+const isCustomWalkthrough = Boolean(walkthrough && walkthrough.length > 0);
 
 const projectLinks = [
   repo && { label: "Source on GitHub", url: repo, external: true },
@@ -98,7 +134,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
     }}
   />
 
-  <div class="case-study">
+  <div class:list={["case-study", { "case-study--with-walkthrough": hasWalkthrough }]}>
     <header class="case-study-header">
       <p class="case-study-kicker">
         <span>{year}</span>
@@ -139,6 +175,14 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
       )}
     </header>
 
+    {hasWalkthrough && (
+      <WalkthroughIndex
+        items={walkthroughItems}
+        title={isCustomWalkthrough ? "Walk through the story" : "Contents"}
+        desktopLabel={isCustomWalkthrough ? "Walkthrough" : "Contents"}
+      />
+    )}
+
     <div class="case-study-body">
       {showBodyFirst && Content && (
         <section class="case-study-content case-study-content--lead prose">
@@ -146,17 +190,22 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
         </section>
       )}
 
-      <section class="case-study-section">
+      <NotesWrapper
+        id={storyLayout ? "technical-appendix" : undefined}
+        class:list={{ "story-appendix": storyLayout }}
+      >
+      {storyLayout && <summary>Technical appendix: decisions, evidence &amp; limitations</summary>}
+      <section id="overview" class="case-study-section">
         <h2>Overview</h2>
         <p>{overview}</p>
       </section>
 
-      <section class="case-study-section">
+      <section id="problem" class="case-study-section">
         <h2>Problem</h2>
         <p>{problem}</p>
       </section>
 
-      <section class="case-study-section">
+      <section id="constraints" class="case-study-section">
         <h2>Constraints</h2>
         <ul class="plain-list">
           {constraints.map((constraint) => (
@@ -165,12 +214,12 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
         </ul>
       </section>
 
-      <section class="case-study-section">
+      <section id="implementation" class="case-study-section">
         <h2>Implementation</h2>
         <p>{approach}</p>
       </section>
 
-      <section class="case-study-section">
+      <section id="key-decisions" class="case-study-section">
         <h2>Key Decisions</h2>
         <ol class="decisions-list">
           {keyDecisions.map((decision, index) => (
@@ -194,7 +243,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
       </section>
 
       {challenge && (
-        <section class="case-study-section">
+        <section id="engineering-challenge" class="case-study-section">
           <h2>Engineering Challenge</h2>
           <h3 class="challenge-title">{challenge.title}</h3>
           {challenge.paragraphs.map((paragraph) => (
@@ -203,7 +252,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
         </section>
       )}
 
-      <section class="case-study-section">
+      <section id="evidence" class="case-study-section">
         <h2>Evidence</h2>
         {impact.metrics && impact.metrics.length > 0 && (
           <ImpactMetrics metrics={impact.metrics} />
@@ -230,7 +279,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
       </section>
 
       {limitations.length > 0 && (
-        <section class="case-study-section">
+        <section id="limitations" class="case-study-section">
           <h2>Limitations</h2>
           <ul class="plain-list">
             {limitations.map((limitation) => (
@@ -240,7 +289,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
         </section>
       )}
 
-      <section class="case-study-section">
+      <section id="learnings" class="case-study-section">
         <h2>Learnings</h2>
         <ul class="plain-list">
           {learnings.map((learning) => (
@@ -249,10 +298,12 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
         </ul>
       </section>
 
-      <section class="case-study-section">
+      <section id="tech-stack" class="case-study-section">
         <h2>Tech Stack</h2>
         <p class="stack-line">{techStack.join(" · ")}</p>
       </section>
+
+      </NotesWrapper>
 
       {!showBodyFirst && Content && (
         <section class="case-study-content prose">
@@ -267,6 +318,9 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
 </BaseLayout>
 
 <style>
+  .story-appendix { margin-top: 3rem; border-top: 1px solid var(--color-border); scroll-margin-top: 2rem; }
+  .story-appendix > summary { padding: 1rem 0; cursor: pointer; font-weight: 500; min-height: 44px; }
+
   .case-study {
     width: 100%;
     max-width: var(--max-width-article);
@@ -334,6 +388,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
 
   .case-study-section {
     margin-bottom: 2.25rem;
+    scroll-margin-top: 2rem;
   }
 
   .case-study-section h2 {
@@ -457,6 +512,11 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
   .case-study-content :global(h2) {
     font-size: 1.0625rem;
     margin: 2rem 0 0.625rem;
+    scroll-margin-top: 2rem;
+  }
+
+  .case-study-content :global(h3) {
+    scroll-margin-top: 2rem;
   }
 
   .case-study-content :global(p:has(> img)) {
@@ -505,6 +565,58 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
     .case-study-content :global(.screenshot-grid) {
       grid-template-columns: 1fr;
       max-width: 16rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .case-study--with-walkthrough {
+      display: grid;
+      grid-template-columns: minmax(11.5rem, 1fr) minmax(0, var(--max-width-article)) minmax(0, 1fr);
+      column-gap: 1.5rem;
+      max-width: 90rem;
+      padding: 1.5rem 1.5rem 5rem;
+      align-items: start;
+    }
+
+    .case-study--with-walkthrough .case-study-header {
+      grid-column: 2;
+      grid-row: 1;
+      margin-inline: 1.25rem;
+      min-width: 0;
+    }
+
+    .case-study--with-walkthrough .case-study-body {
+      grid-column: 2;
+      grid-row: 2;
+      margin-inline: 1.25rem;
+      min-width: 0;
+    }
+
+    .case-study--with-walkthrough :global(.walkthrough-nav) {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      position: sticky;
+      top: 2rem;
+      align-self: start;
+      justify-self: start;
+      width: 100%;
+      max-width: 12.5rem;
+      max-height: calc(100vh - 4rem);
+      overflow-y: auto;
+    }
+
+    .case-study--with-walkthrough .case-study-content :global(p:has(> img)) {
+      width: 100%;
+      margin-left: 0;
+      transform: none;
+    }
+  }
+
+  @media (min-width: 1380px) {
+    .case-study--with-walkthrough .case-study-content :global(p:has(> img)) {
+      width: min(54rem, calc(100vw - 2.5rem));
+      margin-left: 50%;
+      transform: translateX(-50%);
     }
   }
 </style>

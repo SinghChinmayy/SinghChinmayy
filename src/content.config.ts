@@ -147,6 +147,15 @@ const projectsCollection = defineCollection({
     /** Render MDX body above the structured case study sections */
     showBodyFirst: z.boolean().default(false),
 
+    /** Put structured reference sections in a collapsed appendix after a narrative body. */
+    storyLayout: z.boolean().default(false),
+
+    /** Optional topic index for story walkthroughs (shown in left corner on desktop) */
+    walkthrough: z.array(z.object({
+      label: z.string(),
+      slug: z.string(),
+    })).optional(),
+
   }),
 });
 
