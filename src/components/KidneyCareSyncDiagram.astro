@@ -1,0 +1,88 @@
+<figure class="sync-flow" aria-labelledby="sync-flow-caption">
+  <div class="sync-flow__start">
+    <strong>Save locally first</strong>
+    <span>UI → Repository → Drift / SQLite</span>
+    <small>The row is marked dirty. The UI can read it immediately.</small>
+  </div>
+  <div class="sync-flow__connector" aria-hidden="true">↓</div>
+  <div class="sync-flow__coordinator">
+    <strong>SyncCoordinator</strong>
+    <span>Local write: 2-second debounce</span>
+    <span>Startup, resume, or connectivity restored: trigger a run</span>
+    <small>One active run; overlapping triggers request another pass.</small>
+  </div>
+  <div class="sync-flow__connector" aria-hidden="true">↓</div>
+  <div class="sync-flow__phase">
+    <p class="sync-flow__label">1. Push every registered table</p>
+    <div class="sync-flow__exchange">
+      <div class="sync-flow__node">
+        <strong>Drift / SQLite</strong>
+        <span>Read dirty rows</span>
+        <code>is_dirty = true</code>
+      </div>
+      <span class="sync-flow__arrow" aria-hidden="true">→</span>
+      <div class="sync-flow__node">
+        <strong>Supabase / PostgreSQL</strong>
+        <span>Upsert under RLS</span>
+        <code>updated_at = now()</code>
+      </div>
+    </div>
+    <p class="sync-flow__return">↳ Server response: store the timestamp and mark acknowledged rows clean.</p>
+  </div>
+  <div class="sync-flow__connector" aria-hidden="true">↓</div>
+  <div class="sync-flow__phase">
+    <p class="sync-flow__label">2. Pull every registered table</p>
+    <div class="sync-flow__exchange">
+      <div class="sync-flow__node">
+        <strong>Supabase / PostgreSQL</strong>
+        <span>Fetch rows after the cursor</span>
+        <code>updated_at &gt; cursor</code>
+      </div>
+      <span class="sync-flow__arrow" aria-hidden="true">→</span>
+      <div class="sync-flow__node">
+        <strong>Drift / SQLite</strong>
+        <span>Insert missing rows</span>
+        <span>Merge strictly newer rows</span>
+      </div>
+    </div>
+    <p class="sync-flow__return">↳ After processing the response: save its greatest timestamp as the table cursor.</p>
+  </div>
+  <div class="sync-flow__connector" aria-hidden="true">↓</div>
+  <div class="sync-flow__end">
+    <strong>Local queries reflect the merged data</strong>
+    <span>The UI continues to read SQLite, never the remote database.</span>
+  </div>
+  <figcaption id="sync-flow-caption">One foreground sync run. Push and pull each visit all seven table adapters in registry order.</figcaption>
+</figure>
+
+<style>
+  .sync-flow {
+    margin: 2rem 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+  .sync-flow strong { color: var(--color-text); font-size: 0.875rem; font-weight: 600; }
+  .sync-flow span, .sync-flow small { display: block; }
+  .sync-flow small { font-size: 0.8125rem; }
+  .sync-flow__start, .sync-flow__coordinator, .sync-flow__end {
+    padding: 1rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--border-radius-md);
+    text-align: center;
+  }
+  .sync-flow__coordinator { background: var(--color-bg-elevated); }
+  .sync-flow__connector { text-align: center; font-size: 1.25rem; line-height: 2rem; color: var(--color-text-muted); }
+  .sync-flow__phase { padding: 1rem; border: 1px solid var(--color-rule); border-radius: var(--border-radius-md); }
+  .sync-flow .sync-flow__label { margin: 0 0 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--color-text); }
+  .sync-flow__exchange { display: grid; grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+  .sync-flow__node { min-width: 0; padding: 0.75rem; background: var(--color-bg-elevated); border-radius: var(--border-radius-sm); }
+  .sync-flow__arrow { text-align: center; font-size: 1.25rem; }
+  .sync-flow code { font-size: 0.75rem; padding: 0; overflow-wrap: anywhere; background: transparent; }
+  .sync-flow .sync-flow__return { margin: 0.75rem 0 0; font-size: 0.8125rem; }
+  .sync-flow figcaption { margin: 0.75rem 0 0; font-size: 0.8125rem; color: var(--color-text-muted); text-align: left; }
+  @media (max-width: 480px) {
+    .sync-flow__exchange { grid-template-columns: minmax(0, 1fr); }
+    .sync-flow__arrow { transform: rotate(90deg); }
+  }
+</style>

@@ -1,78 +1,29 @@
 ---
-/**
- * TableOfContents Component
- * 
- * Generates a collapsible table of contents from article headings (h2 and h3 only).
- * Only renders when there are 3 or more qualifying headings to ensure the TOC adds value.
- * Starts in a collapsed state by default to save space.
- * 
- * Features:
- * - Automatic heading extraction and filtering
- * - Collapsible/expandable interface
- * - Smooth scroll to sections with header offset
- * - Visual hierarchy for h2 vs h3 headings
- * - Works with Astro View Transitions
- * 
- * @component
- * 
- * @example
- * ```astro
- * ---
- * const { headings } = Astro.props;
- * ---
- * 
- * <TableOfContents headings={headings} />
- * ```
- */
-
 interface Heading {
-  /** Heading level (2 for h2, 3 for h3) */
   depth: number;
-  
-  /** Heading text content */
   text: string;
-  
-  /** URL-safe slug for anchor linking */
   slug: string;
 }
 
 interface Props {
-  /** Array of heading objects from the article content */
   headings: Heading[];
 }
 
 const { headings } = Astro.props;
-
-/**
- * Filters headings to only include h2 and h3 levels
- * 
- * Excludes h1 (page title) and deeper levels (h4+) to keep the TOC
- * focused on main sections and subsections.
- */
-const filteredHeadings = headings.filter(h => h.depth === 2 || h.depth === 3);
-
-/**
- * Determines if the TOC should render
- * 
- * Only renders when there are 3 or more headings to ensure the TOC
- * provides meaningful navigation value.
- */
+const filteredHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const shouldRender = filteredHeadings.length >= 3;
 ---
 
 {shouldRender && (
   <nav class="table-of-contents" aria-label="Table of contents">
-    <button 
-      class="toc-toggle" 
+    <button
+      class="toc-toggle"
       type="button"
       aria-expanded="false"
       aria-controls="toc-list"
     >
-      <span class="toc-title">Table of Contents</span>
+      <span class="toc-title">Contents</span>
       <span class="toc-count">{filteredHeadings.length} sections</span>
-      <svg class="toc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
     </button>
     <ul class="toc-list" id="toc-list">
       {filteredHeadings.map((heading) => (
@@ -88,65 +39,43 @@ const shouldRender = filteredHeadings.length >= 3;
 
 <style>
   .table-of-contents {
-    font-family: var(--font-sans);
-    border-top: 2px solid var(--color-rule);
+    border-top: 1px solid var(--color-border);
     border-bottom: 1px solid var(--color-border);
-    margin-bottom: 2.5rem;
-    overflow: hidden;
+    margin-bottom: 2rem;
   }
 
   .toc-toggle {
     display: flex;
     align-items: center;
     width: 100%;
-    min-height: 44px;
-    padding: 0.75rem 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
     background: transparent;
     border: none;
     cursor: pointer;
     text-align: left;
-    color: var(--color-text);
-    transition: background 0.2s ease;
+    color: var(--color-text-secondary);
   }
 
   .toc-toggle:hover .toc-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .toc-toggle:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
+    color: var(--color-text);
   }
 
   .toc-title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
   }
 
   .toc-count {
     margin-left: auto;
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--color-text-muted);
-    padding-right: 0.5rem;
-  }
-
-  .toc-icon {
-    color: var(--color-text-muted);
-    transition: transform 0.2s ease;
-    flex-shrink: 0;
-  }
-
-  .toc-toggle[aria-expanded="true"] .toc-icon {
-    transform: rotate(180deg);
   }
 
   .toc-list {
     list-style: none;
-    padding: 0 0 1rem;
+    padding: 0 0 0.875rem;
     margin: 0;
     display: none;
   }
@@ -156,11 +85,7 @@ const shouldRender = filteredHeadings.length >= 3;
   }
 
   .toc-item {
-    margin-bottom: 0.5rem;
-  }
-
-  .toc-item:last-child {
-    margin-bottom: 0;
+    margin-bottom: 0.3rem;
   }
 
   .toc-depth-3 {
@@ -168,32 +93,18 @@ const shouldRender = filteredHeadings.length >= 3;
   }
 
   .toc-link {
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    font-family: var(--font-serif);
-    font-size: 1rem;
-    line-height: 1.5;
     display: block;
-    padding-block: 0.15rem;
-    transition: color 0.2s ease;
+    padding: 0.15rem 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
   }
 
   .toc-link:hover {
     color: var(--color-text);
-  }
-
-  @media (max-width: 640px) {
-    .toc-toggle {
-      padding: 0.75rem 0;
-    }
-
-    .toc-list {
-      padding: 0 0 0.875rem;
-    }
-
-    .toc-link {
-      font-size: 0.875rem;
-    }
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule);
+    text-underline-offset: 3px;
   }
 </style>
 
@@ -201,45 +112,15 @@ const shouldRender = filteredHeadings.length >= 3;
   function initTOC() {
     const toggle = document.querySelector<HTMLElement>('.toc-toggle');
     const list = document.querySelector('.toc-list');
-
-    // Bind once per page: binding twice made one click open and close it again.
     if (!toggle || !list || toggle.dataset.bound) return;
     toggle.dataset.bound = 'true';
 
-    // Toggle expand/collapse
     toggle.addEventListener('click', () => {
       const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
       toggle.setAttribute('aria-expanded', String(!isExpanded));
       list.classList.toggle('is-open');
     });
-
-    // Smooth scroll for TOC links
-    const tocLinks = document.querySelectorAll('.toc-link');
-    tocLinks.forEach(link => {
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const href = link.getAttribute('href');
-        if (!href) return;
-        
-        const target = document.querySelector(href);
-        if (!target) return;
-
-        // Scroll with offset for sticky header
-        const header = document.querySelector('.site-header') as HTMLElement | null;
-        const headerHeight = header?.offsetHeight || 0;
-        const targetPosition = target.getBoundingClientRect().top + window.scrollY - headerHeight - 20;
-        
-        window.scrollTo({
-          top: targetPosition,
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-        });
-
-        // Update URL without jumping
-        history.pushState(null, '', href);
-      });
-    });
   }
 
-  // Runs on the first load and after every View Transitions navigation
   document.addEventListener('astro:page-load', initTOC);
 </script>

@@ -1,191 +1,84 @@
-/* Shared Utility Classes — editorial (newspaper) system. See design.md. */
-
-/* ============================================
-   PAGE LAYOUT UTILITIES
-   ============================================ */
+/* Shared layout & page utilities */
 
 .page-container {
+  width: 100%;
   max-width: var(--max-width-content);
   margin: 0 auto;
-  padding: 2rem 1rem 4rem;
+  padding: 1.5rem 1.25rem 4.5rem;
 }
 
 .page-header {
-  max-width: 50rem;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2.25rem;
 }
 
-/* Section-front headline: big serif, tight leading */
 .page-title {
-  font-family: var(--font-serif);
-  font-size: clamp(2.5rem, 11vw, 4rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.375rem, 4vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   color: var(--color-text);
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
 }
 
-/* Deck: serif summary beneath a headline */
 .page-intro,
 .deck {
-  font-family: var(--font-serif);
-  font-size: 1.125rem;
-  line-height: 1.45;
+  font-size: 0.9375rem;
+  line-height: 1.6;
   color: var(--color-text-secondary);
-  max-width: 40rem;
+  max-width: 38rem;
 }
 
-/* Kicker: small sans uppercase label above a headline */
 .kicker {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text);
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
 }
 
-/* Section label sitting on a heavy ink rule */
 .section-label {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 1rem;
-  margin: 0;
+  margin: 0 0 1rem;
   padding-bottom: 0.5rem;
-  border-bottom: 2px solid var(--color-rule);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text);
-}
-
-.section-label__count {
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.8125rem;
   font-weight: 500;
+  line-height: 1.4;
   color: var(--color-text-muted);
 }
 
-/* ============================================
-   TAG COMPONENT
-   ============================================ */
+.section-label__count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
 
 .tag {
   display: inline-block;
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
   line-height: 1.4;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.1875rem 0.5rem;
-  background: transparent;
+  padding: 0.15rem 0.45rem;
+  background: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   color: var(--color-text-secondary);
 }
 
-.tags-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-bottom: 1rem;
-}
-
-/* ============================================
-   CARD LIST UTILITIES
-   ============================================ */
-
-.card-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
-
-.card-list--compact {
-  gap: 1.5rem;
-}
-
-/* ============================================
-   EMPTY STATE
-   ============================================ */
-
 .empty-state {
   padding: 1.5rem 0;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.125rem;
-  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
 }
 
-/* ============================================
-   BUTTON COMPONENTS
-   Ink buttons, 2px radius, no shadows or lifts.
-   ============================================ */
-
-.btn-primary,
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.625rem 1.25rem;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: none;
-  border-radius: var(--border-radius-sm);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.btn-primary {
-  background: var(--color-text);
-  color: var(--color-bg);
-  border: 1px solid var(--color-text);
-}
-
-.btn-primary:hover {
-  background: var(--color-text-secondary);
-  border-color: var(--color-text-secondary);
-  color: var(--color-bg);
-}
-
-.btn-secondary {
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--color-text);
-}
-
-.btn-secondary:hover {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-
-/* Former pill variant: kept for compatibility, now follows the 2px radius rule */
-.btn-primary.btn-pill,
-.btn-secondary.btn-pill {
-  border-radius: var(--border-radius-sm);
-}
-
-/* ============================================
-   RESPONSIVE (mobile-first enhancements)
-   ============================================ */
-
-@media (min-width: 769px) {
-  .page-container { padding: 3rem 1.5rem 5rem; }
-  .page-title { font-size: clamp(3rem, 6vw, 4rem); }
-  .page-intro,
-  .deck { font-size: 1.25rem; }
-  .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) {
+  .page-container {
+    padding: 2rem 1.25rem 5.5rem;
+  }
 }

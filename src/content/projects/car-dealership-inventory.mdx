@@ -239,24 +239,26 @@ limitations:
 featured: true
 status: completed
 order: 2
+domain: backend-systems
+showBodyFirst: true
 repo: https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System
 demo: https://car-dealership-inventory-umber.vercel.app
 relatedProjects: []
 ---
 
-The live demo's sign-in page lists a shared demo administrator and a demo buyer.
+> Demo notice: a kata and portfolio system with a public demo ([car-dealership-inventory-umber.vercel.app](https://car-dealership-inventory-umber.vercel.app)). The catalogue is sample data and the administrator login is shared.
 
-This is a kata and portfolio project with a public demo, not a production system for
-a real dealership. The demo catalogue is sample data, the administrator login is
-shared, and the catalogue is reset from time to time.
+## Overall Architecture
 
-## Architecture Overview
+The React SPA and FastAPI Python serverless API share one Vercel origin, backed by Neon PostgreSQL. Every push to `main` passes four CI checks, runs Alembic migrations over Neon's direct endpoint, and deploys only if migrations succeed:
 
-![Production architecture: the browser loads the React SPA from Vercel's static files and calls the FastAPI Python function at /api/* with a Bearer token; the function uses Neon's pooled endpoint; GitHub Actions runs four checks, migrates through Neon's direct endpoint, then deploys to Vercel.](./_assets/car-dealership-inventory/architecture.svg)
+![Car Dealership Inventory architecture: React SPA calls FastAPI on Vercel (/api/* with Bearer token) connected to Neon Postgres pooled endpoint; GitHub Actions runs 4 required checks, applies Alembic migrations on the direct unpooled endpoint, then deploys to Vercel.](./_assets/car-dealership-inventory/architecture.svg)
 
-The SPA and the API share one Vercel origin. The API only serves requests and never
-changes the schema; migrations run from CI over Neon's direct endpoint, because they
-must not go through the transaction pooler.
+## Database Design & Atomic Concurrency
+
+Inventory purchases use a single conditional `UPDATE ... WHERE quantity > 0 AND deleted_at IS NULL` in the same transaction as inserting an immutable `purchases` snapshot—verified with a 20-thread concurrency test against real PostgreSQL via Testcontainers (5 sales, 15 `HTTP 409`):
+
+![Car Dealership database schema: users, vehicle_listings, purchases (immutable price snapshot), and stock_adjustments audit trail linked with foreign keys and atomic quantity decrement.](./_assets/car-dealership-inventory/database-schema.svg)
 
 ## What's Built
 

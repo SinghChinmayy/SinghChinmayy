@@ -2,15 +2,15 @@
   "site": {
     "url": "https://chinmaysingh.me",
     "language": "en",
-    "title": "Chinmay Singh — Backend & Systems Engineering",
-    "description": "Early-career software engineer building backend systems, infrastructure, and developer tools while learning in public.",
+    "title": "Chinmay Singh",
+    "description": "Software engineer building backend systems, developer tools, and native apps.",
     "favicon": "~/assets/images/site/site/favicon.png"
   },
   "author": {
     "name": "Chinmay Singh",
-    "title": "Backend & Systems Engineering",
-    "bio": "Early-career software engineer and computer science student interested in backend development, infrastructure, and how systems behave in production. I build small, explainable systems to learn by doing.",
-    "location": "Bangalore, India",
+    "title": "Software Engineer",
+    "bio": "Computer Science (AI) undergraduate at Manipal Institute of Technology (graduating 2027). I build backend services, data pipelines, infrastructure tooling, and desktop and mobile apps.",
+    "location": "Bengaluru, India",
     "locationLink": "https://www.google.com/maps/place/Bengaluru"
   },
   "contact": {
@@ -18,23 +18,18 @@
     "social": [
       {
         "platform": "github",
-        "url": "https://github.com/SinghChinmayy/",
+        "url": "https://github.com/SinghChinmayy",
         "label": "GitHub"
       },
       {
         "platform": "linkedin",
-        "url": "https://linkedin.com/in/singhchinmayy",
+        "url": "https://linkedin.com/in/singhchinmay",
         "label": "LinkedIn"
       },
       {
         "platform": "twitter",
         "url": "https://x.com/0xchinmayy",
-        "label": "Twitter"
-      },
-      {
-        "platform": "instagram",
-        "url": "https://www.instagram.com/singhchinmayy/",
-        "label": "Instagram"
+        "label": "X"
       },
       {
         "platform": "leetcode",
@@ -45,16 +40,10 @@
   },
   "contactPage": {
     "title": "Contact",
-    "description": "Get in touch — happy to chat about projects, opportunities, or anything engineering.",
-    "heading": "Say Hello"
+    "description": "Get in touch about software engineering roles, projects, or systems work.",
+    "heading": "Contact"
   },
   "nav": [
-    {
-      "label": "Home",
-      "href": "/",
-      "show": true,
-      "children": []
-    },
     {
       "label": "Projects",
       "href": "/projects",
@@ -62,7 +51,7 @@
       "children": []
     },
     {
-      "label": "Blog",
+      "label": "Writing",
       "href": "/blogs",
       "show": true,
       "children": []
@@ -76,12 +65,6 @@
     {
       "label": "Resume",
       "href": "/resume",
-      "show": true,
-      "children": []
-    },
-    {
-      "label": "Contact",
-      "href": "/contact",
       "show": true,
       "children": []
     }

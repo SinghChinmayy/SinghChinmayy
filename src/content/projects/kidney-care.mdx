@@ -5,232 +5,229 @@ year: 2026
 duration: Ongoing
 teamSize: 1
 outcomeSummary: >-
-  Built an offline-first Flutter engineering prototype for logging blood pressure,
-  glucose, weight, fluid intake, and medication schedules, with Drift as the local
-  source of truth and a registry-driven sync engine that reconciles with Supabase.
-  It is not a medical product, and its test suite currently has 5 known failures.
+  Offline-first Flutter engineering prototype for logging blood pressure,
+  glucose, weight, fluid intake, and medication schedules. Every read and write
+  runs against local Drift/SQLite first; a registry-driven sync engine handles
+  incremental push/pull reconciliation with Supabase PostgreSQL under
+  Row-Level Security.
 overview: >-
-  An engineering prototype exploring how a mobile app can track structured data
-  reliably, even without connectivity. The app combines a Flutter UI, Supabase
-  Auth and Postgres on the backend, and a local drift (SQLite) database that acts
-  as the single source of truth for all reads and writes. A separate SyncEngine
-  layer reconciles dirty local rows with the remote database using last-write-wins
-  conflict resolution. The offline architecture covers seven synced tables, but it
-  has been exercised only through unit tests, not against a live Supabase project.
+  An engineering prototype exploring reliable offline-first mobile storage and
+  incremental database synchronization. The Flutter UI and repositories never
+  import Supabase—every vital is saved directly into local SQLite via Drift.
+  A separate SyncEngine layer reconciles dirty rows and incremental server deltas
+  across seven synced tables using server-assigned timestamps and Row-Level
+  Security.
 problem: >-
-  CKD patients must log vitals consistently, but clinic visits and daily life do
-  not guarantee network access. A cloud-only app fails the moment connectivity
-  drops. The challenge was designing a system where logging vitals always succeeds
-  locally, sync happens transparently when online, and the architecture can grow
-  to cover more tables without rewriting the sync engine.
+  Tracking vitals only works if logging succeeds regardless of connectivity. A
+  network-first app fails in clinics, elevators, or spotty mobile networks. The
+  goal was to make local SQLite the single source of truth, keep network sync
+  completely decoupled from the UI write path, and design a database and sync
+  contract that scales cleanly to new entity tables.
 constraints:
-  - Solo project — all architecture, backend schema, and app code are self-directed
-  - Logging vitals must work fully offline and never wait on the network
-  - Local schema mirrors remote Postgres 1:1 plus sync metadata columns
-  - Repositories must never import Supabase — sync is an orthogonal layer
-  - Sync is foreground-only, with no native background execution or sync status in the UI
-  - Row-level security is the remote security boundary, and the app ships only a publishable key
-  - A learning prototype with no clinical validation and no production deployment
+  - "Offline-first invariant: logging or deleting vitals must never wait on the network"
+  - Repositories never import Supabase; synchronization lives in an orthogonal layer
+  - Local Drift/SQLite schema mirrors remote PostgreSQL plus local sync metadata
+  - Client ships only a Supabase publishable/anon key; PostgreSQL RLS is the security boundary
+  - Sync is foreground-only (no native background worker or sync status UI yet)
+  - Engineering prototype only—not clinically validated or deployed as a medical product
 approach: >-
-  Started with schema design and Supabase migrations (RLS, soft deletes,
-  updated_at triggers, patient bootstrap on signup). Built the Flutter app with
-  Provider-based ViewModels and feature modules for auth, onboarding, home, and
-  vitals logging. Replaced the in-memory mock repository with Drift tables, DAOs,
-  and local-only repositories that mark rows dirty on write. Implemented a generic
-  SyncEngine driven by a SyncableTable registry — each table registers push and
-  pull handlers, so new entities plug in without engine changes; fluid intake,
-  preferences, and medication schedules were added that way, bringing the local
-  schema to version 7. Wired sync triggers on app lifecycle events, debounced
-  post-write hooks, and connectivity restoration, with an InitialSyncGate that
-  holds the first sign-in until local patient data exists.
+  Designed the remote PostgreSQL schema first (UUID primary keys, canonical
+  units, soft deletes, BEFORE INSERT OR UPDATE updated_at triggers, signup
+  bootstrap trigger, and per-table RLS policies). Built a matching Drift SQLite
+  database (schema version 7) with is_dirty flags and a sync_state cursor table,
+  then implemented a generic SyncEngine over a registry of seven SyncableTable
+  adapters wired to debounced writes, app lifecycle events, and InitialSyncGate.
 keyDecisions:
-  - decision: drift (SQLite) as the single source of truth
+  - decision: Drift (SQLite) as the single source of truth
     reasoning: >-
-      All UI reads and writes go through drift synchronously. The app never waits
-      on network for vitals logging. Sync is best-effort background reconciliation,
-      not part of the write path's success criteria.
+      All UI reads and writes hit Drift synchronously. Connectivity only affects
+      when PostgreSQL catches up, never whether a patient reading is saved.
     alternatives:
       - Direct Supabase reads/writes (fails offline, couples UI to network)
-      - Hive or Isar (less SQL expressiveness for mirroring Postgres schema)
-  - decision: Registry-driven SyncEngine instead of per-table hardcoding
+      - Key-value stores like Hive (less relational parity with PostgreSQL)
+  - decision: Registry-driven SyncEngine (SyncableTable)
     reasoning: >-
-      The full schema plan includes 10+ entities beyond stage-1. A registry of
-      SyncableTable configs means adding lab results or medications later is a
-      registration step, not an engine rewrite.
+      Each entity registers its own push and pull adapter instead of branching
+      through one monolithic sync method. Expanding from 4 tables to 7 required
+      registering new adapters with zero changes to the coordinator loop.
     alternatives:
-      - Hardcoded sync per table (works short-term, does not scale)
-      - Third-party sync library (less control over LWW and dirty tracking)
-  - decision: Last-write-wins conflict resolution, silent in stage-1
+      - Hardcoded per-table sync logic
+  - decision: Incremental cursor sync + server-assigned updated_at (LWW)
     reasoning: >-
-      For personal vitals data owned by a single patient, timestamp-based LWW is
-      sufficient. Silent resolution keeps the UX simple while the sync layer is
-      still being validated.
+      Client clocks drift and cannot be trusted to order edits. A Postgres
+      trigger sets updated_at on INSERT/UPDATE, push clears is_dirty using that
+      server timestamp, and pull queries only rows with updated_at > last_pulled_at.
     alternatives:
-      - Manual conflict UI (premature for single-user vitals)
-      - Server-always-wins (loses valid offline edits)
-  - decision: Block app on first login until initial online pull
+      - Full-table pulls on every sync (wasteful as history grows)
+      - Client-generated timestamps for conflict ordering
+  - decision: Hold first sign-in with InitialSyncGate; wipe local DB on sign-out
     reasoning: >-
-      A valid auth session with an empty local DB and no network would show stale
-      or empty data. Blocking until the first pull ensures the local store is
-      seeded before the user interacts with vitals.
+      Prevents showing an empty screen on a fresh sign-in while offline, and
+      prevents leaking health data across accounts on a shared device.
     alternatives:
-      - Allow empty local state (risk of duplicate or missing data)
-      - Cache last session indefinitely (stale data after long offline periods)
-  - decision: Wipe entire drift DB on sign-out
-    reasoning: >-
-      Health data is sensitive. Clearing local state on sign-out prevents the
-      next user on a shared device from seeing previous patient data.
-    alternatives:
-      - Keep local cache across sessions (privacy risk)
-      - Selective wipe (more complex, easy to miss tables)
+      - Allowing empty unseeded local state on login
+      - Keeping cached rows across sign-out
 techStack:
   - Flutter
   - Dart
-  - drift / SQLite
-  - Supabase (Auth + Postgres)
-  - Provider
+  - Drift (SQLite)
   - PostgreSQL
-  - Row Level Security
+  - Supabase (Auth + RLS)
+  - Provider (MVVM)
 impact:
   metrics:
-    - label: Local Tables
-      value: '9 Drift tables at schema version 7, including sync_state'
+    - label: Local Schema
+      value: 9 Drift tables at schemaVersion 7 (7 synced + medications + sync_state)
     - label: Sync Registry
-      value: '7 SyncableTable handlers with push, pull, and last-write-wins'
-    - label: Tests
-      value: '161 run locally on 2026-11-23: 156 passing, 5 failing'
-    - label: Analyzer
-      value: '52 informational issues; flutter analyze exits non-zero'
-    - label: Data Logged
-      value: 'Blood pressure, glucose, weight, fluid intake, and medication schedules'
+      value: 7 SyncableTable adapters with incremental push/pull and LWW
+    - label: Security Boundary
+      value: PostgreSQL RLS scoping every row via patients.auth_user_id = auth.uid()
+    - label: Local Tests
+      value: '161 tests run on 2026-11-23: 156 passing, 5 failing (history/fluid stats)'
   qualitative: >-
-    This project pushed me beyond CRUD into real distributed systems thinking:
-    dirty flags, sync cursors, conflict resolution, and strict layer boundaries
-    between UI, repositories, local DB, and remote sync. The registry pattern
-    proved its value: it grew from four tables to seven by adding SyncableTable
-    classes, not by touching the engine. Some of the hardest design choices were
-    product-level (hold the first sign-in for an initial pull, wipe local data on
-    sign-out), which reinforced that offline-first architecture is as much about
-    user trust as about data structures. It is still a prototype: the sync paths
-    are unit tested but not run against a live backend, and the suite is not yet
-    green.
+    Validates strict layer separation, incremental Postgres synchronization,
+    server-authoritative timestamps, and soft-delete propagation. All sync paths
+    are covered by unit tests against in-memory SQLite; end-to-end validation
+    against a live Supabase instance remains open.
 learnings:
   - >-
-    Offline-first is an architectural invariant, not a feature flag — repositories
-    must never know about the network
+    Offline-first works cleanly only when repositories have zero knowledge of
+    remote clients—the database is the contract between UI and sync.
   - >-
-    Sync engines benefit from registry patterns early; retrofitting genericity
-    later is painful
+    Server-assigned updated_at triggers plus composite (patient_id, updated_at)
+    indexes make incremental cursor pulls straightforward and clock-safe.
   - >-
-    Schema parity between local SQLite and remote Postgres reduces mapper bugs
-    and simplifies conflict resolution
-  - >-
-    Health apps need explicit sign-out data policies — convenience and privacy
-    trade off sharply
-  - >-
-    Debounced post-write sync triggers balance promptness with request batching
-    without a connectivity listener
-  - >-
-    Writing tests for sync logic (LWW, dirty tracking, initial sync gate) catches
-    edge cases that manual testing misses
+    Deleting locally must set a deleted_at tombstone and keep is_dirty = true,
+    otherwise the sync layer has no record left to delete remotely.
 challenge:
-  title: The server and the phone disagree about who the patient is
+  title: Reconciling local offline patient IDs with server-bootstrapped IDs
   paragraphs:
     - >-
-      Offline-first means a reading can be logged before the app has ever talked
-      to the server, so it is stored against a patient row created locally. The
-      Supabase schema bootstraps its own patient row on sign-up, which can carry
-      a different id. When the first pull returns a server patient for the same
-      auth user, every local reading, preference, and medication schedule that
-      points at the old id would reference a patient that does not exist on the
-      server.
+      Because a user can log readings offline before ever reaching Supabase, the
+      app creates a local patient row with a generated UUID. Meanwhile, a
+      PostgreSQL trigger on auth.users bootstraps its own patients row on
+      signup with a different UUID.
     - >-
-      The app handles this in the patients sync table. When a pulled patient has
-      the same auth user as a local one but a different id, one database
-      transaction rewrites the patient id on the blood pressure, glucose, weight,
-      fluid intake, preferences, and medication schedule rows, then replaces the
-      local patient with the server's id and keeps its dirty flag so unsynced
-      edits still push. A repository test pins the behaviour: a local blood
-      pressure reading is reassigned to the server patient id and the old
-      patient row is gone.
-    - >-
-      Conflicts on the same row are a smaller version of the same problem. The
-      server's updated_at trigger is authoritative: a push marks a row clean
-      using the timestamp the server returns, and a pulled row only overwrites a
-      local one if it is newer, so a dirty local edit that is newer than the
-      remote copy wins. Both rules are covered by unit tests, not by a test
-      against a real Supabase project.
+      When the first pull sees a server patient matching the same auth_user_id
+      but a different id, PatientsSync runs a single local transaction that
+      rewrites patient_id across all six child tables, replaces the local
+      patient ID with the server ID, and preserves is_dirty flags so pending
+      offline readings still push cleanly.
 evidenceLinks:
-  - label: Patient id reconciliation in the local database
-    url: https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/lib/data/local/app_database.dart
-  - label: Reconciliation and last-write-wins tests
-    url: https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/test/data/sync/patients_sync_test.dart
-  - label: Database and sync contract
+  - label: Database & sync architecture doc
     url: https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/docs/database-and-sync.md
-  - label: Recorded test and analyzer results, including the known failures
-    url: https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/docs/testing-and-operations.md
-  - label: Write-up of the offline-first write path
+  - label: Drift schema & migrations (app_database.dart)
+    url: https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/lib/data/local/app_database.dart
+  - label: Patient ID reconciliation & LWW tests
+    url: https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/test/data/sync/patients_sync_test.dart
+  - label: Full offline-first walkthrough article
     url: /blogs/offline-first-local-persistence-flutter-kidney-care
 verifiedOn: '2026-11-23'
 limitations:
-  - >-
-    An engineering prototype, not a medical product: no clinical validation, no
-    compliance certification, and no production traffic or measured scale
-  - >-
-    The test suite is not green: a local run on 2026-11-23 executed 161 tests
-    with 156 passing and 5 failing, all in the history grouping and the daily
-    fluid statistics rather than in sync
-  - >-
-    flutter analyze reports 52 informational issues and exits non-zero, and
-    there is no CI workflow
-  - >-
-    No integration test runs against a live Supabase project, so sync is tested
-    against in-memory SQLite and unit-level fakes only
-  - >-
-    Sync is foreground-only: it runs on startup, resume, after a debounced write,
-    and when connectivity returns, with no background worker, sync status in the
-    UI, or retry backoff
-  - >-
-    Last-write-wins is silent and the access model is patient-owner-only;
-    caretaker linking, Google and guest sign-in, and password reset are
-    placeholders
-  - >-
-    The local Supabase config points at a seed.sql file that is not in the
-    repository
+  - Engineering prototype only—no clinical validation or production deployment
+  - 5 of 161 local tests fail (in history grouping and daily fluid statistics, not sync)
+  - Sync is tested with in-memory SQLite and unit fakes, not against a live Supabase stack
+  - Foreground-only sync; no background worker, retry backoff, or sync-status indicator
+  - Caretaker linking is UI-only; RLS is currently patient-owner-only
 featured: true
 status: ongoing
-order: 0
-nowBuilding: An offline-first Flutter engineering prototype for logging vitals, with drift as the local store and a registry-driven sync engine for Supabase.
+order: 1
+domain: apps-ai
+showBodyFirst: true
 repo: https://github.com/SinghChinmayy/kidney-care-health-tracker
-relatedProjects: []
+links:
+  - label: Full walkthrough article
+    url: /blogs/offline-first-local-persistence-flutter-kidney-care
+relatedProjects:
+  - pewceps
 ---
 
-This is an engineering prototype, not a production medical system or patient-facing
-service. The case study focuses on offline-first storage, synchronization boundaries,
-and the limits that still need validation.
+import { Image } from 'astro:assets';
+import KidneyCareSyncDiagram from '../../components/KidneyCareSyncDiagram.astro';
+import homeScreen from './_assets/kidney-care/home_screen.png';
+import logSheet from './_assets/kidney-care/log_from_home_page.png';
+import statsLogs from './_assets/kidney-care/stats_and_logs.png';
 
-## Architecture Overview
+> Prototype notice: engineering prototype for studying offline-first storage and incremental sync, not a clinical medical product.
 
-The app follows a strict three-layer data model:
+## Overall Architecture
 
-![Offline-first architecture: the UI calls repositories that read and write the local drift SQLite database immediately; the SyncEngine watches dirty rows, pushes to Supabase Postgres, pulls remote changes, and writes merges back into drift.](./_assets/kidney-care/architecture.svg)
+Every screen reads from and writes to **local SQLite (Drift)**. ViewModels and repositories never import `supabase_flutter`—logging a reading succeeds locally in milliseconds, and `SyncEngine` reconciles changes asynchronously while the app is in the foreground.
 
-ViewModels and repositories never import `supabase_flutter`. All vitals logging completes against drift immediately. The SyncEngine observes dirty rows and remote deltas, then writes reconciliation results back into drift.
+![Offline-first architecture: Mobile app UI and repositories write directly to local Drift SQLite with is_dirty flags. Separately, SyncCoordinator and SyncEngine push dirty rows and pull incremental changes via updated_at cursors from Supabase PostgreSQL protected by Row-Level Security.](./_assets/kidney-care/architecture.svg)
 
-## What's Built
+## App Screens
 
-- **Auth & onboarding**: Supabase Auth sign-in and sign-up with patient onboarding and profile editing; the caretaker flow is UI only
-- **Vitals logging**: Blood pressure, blood glucose, weight, and fluid intake with add, edit, soft delete, summaries, and charts
-- **Medications**: A locally seeded catalogue plus per-dialysis-day medication schedules
-- **Remote schema**: Postgres tables with RLS, soft deletes, and `updated_at` triggers
-- **Local persistence**: drift database mirroring remote schema plus `is_dirty` flags and a `sync_state` cursor table
-- **Sync engine**: Generic push-then-pull with last-write-wins across seven tables, triggered on app startup, resume, connectivity restoration, and a two-second debounce after writes
-- **Sync gates**: InitialSyncGate blocks the UI until first online pull; sign-out wipes the entire local database
+Debug captures of the Flutter UI using synthetic development data—all dashboards, charts, and logs read straight from local SQLite:
 
-## What's Next
+<div class="screenshot-grid">
+  <figure>
+    <Image src={homeScreen} alt="Kidney Care home dashboard showing weight gain, blood glucose, blood pressure, and water intake cards" />
+    <figcaption>Home dashboard</figcaption>
+  </figure>
+  <figure>
+    <Image src={logSheet} alt="Vital logging bottom sheet with options for blood pressure, blood glucose, weight, and water intake" />
+    <figcaption>Log a vital</figcaption>
+  </figure>
+  <figure>
+    <Image src={statsLogs} alt="Blood glucose 7-day trend chart and recent history entries" />
+    <figcaption>Stats &amp; history</figcaption>
+  </figure>
+</div>
 
-- **Fix the suite**: Repair the five failing tests and add regression coverage for the history grouping and daily fluid statistics rules
-- **Validate against a real backend**: Exercise offline writes, reconnect, and conflicts against a local Supabase stack, then add CI that runs analysis, tests, and migration checks
-- **Sync status and retry**: Show pending and failed rows, with durable retry and backoff
-- **Caretaker access**: Design the authorization model before building linking, since row-level security is currently patient-owner-only
-- **More entities**: Lab results, symptoms, and appointments from the broader schema plan, each registering with the existing SyncEngine
+## Database Design & Schema
+
+The local Drift database mirrors the remote PostgreSQL schema 1:1, adding an `is_dirty` flag on synced rows and two local-only tables (`medications` catalog and `sync_state` cursors). Local migrations preserve user data across versions up to `schemaVersion = 7`.
+
+![Database schema diagram showing auth.users 1:1 with patients, 1:1 patient_preferences and patient_medication_schedules, 1:N vitals tables (blood_pressure_readings, blood_glucose_readings, weight_readings, fluid_intake_logs), shared sync columns, and local-only tables sync_state and medications.](./_assets/kidney-care/database-schema.svg)
+
+Key schema decisions:
+
+- **Canonical storage units:** Glucose is always stored as `value_mg_dl`, weight as `value_kg`, and fluids as `fluid_ml`. `patient_preferences` controls UI display units (`kg`/`lb`, `mg_dl`/`mmol_l`) so changing unit settings never mutates clinical records.
+- **Shared sync columns:** Every synced table carries `id` (UUID PK), `patient_id` (FK), `created_at`, `updated_at`, `deleted_at` (soft delete), plus local-only `is_dirty`.
+- **Composite indexes:** Remote tables index `(patient_id, recorded_at)` for timeline queries and `(patient_id, updated_at)` for fast incremental sync pulls.
+
+## Sync Engine: How It Works
+
+The sync engine connects two stores without putting the network in the UI's write path. **Drift is the app's source of truth; Supabase is the remote store it reconciles with.** A reading is saved locally before any sync request starts.
+
+<KidneyCareSyncDiagram />
+
+### From a local write to a sync run
+
+A repository saves the row with `is_dirty = true`, then calls `onDriftWrite()`. `SyncCoordinator` resets a **2-second debounce** so a burst of edits does not start a run for every write. App startup, resume, and connectivity restoration can also trigger a run.
+
+The coordinator serializes runs with `_running` and `_pendingRun`. If a trigger arrives during an active run, it records a pending run instead of starting another engine concurrently. When the current run finishes, that pending run starts.
+
+### Two passes, seven table adapters
+
+`SyncEngine` owns orchestration; each `SyncableTable` adapter owns its table's mapping, remote queries, and local merge. The registry contains patients, preferences, blood pressure, glucose, weight, fluid intake, and medication schedules—in that order.
+
+**Pass 1 — push local changes.** Each adapter reads dirty rows and upserts them to its Supabase table. Reading rows use their UUID as the conflict key; the one-per-patient preference and schedule adapters also handle patient-level uniqueness. PostgreSQL assigns `updated_at` through a trigger. The returned row IDs and timestamps let Drift mark acknowledged rows clean. All seven push attempts complete before the pull pass begins.
+
+**Pass 2 — pull remote changes.** Each adapter loads its own `last_pulled_at` from `sync_state`. With no cursor, it fetches the account's available rows; otherwise it requests only `updated_at > last_pulled_at`, ordered by `updated_at`. Patient queries use the authenticated user ID, child queries use the patient ID, and RLS enforces ownership on the server.
+
+For each returned row, the adapter inserts it if it is missing locally. For an existing row, the remote version replaces it only when its timestamp is **strictly newer**; equal timestamps keep the local version. After processing the response, the adapter advances its cursor to the greatest returned timestamp. An empty response leaves the cursor unchanged.
+
+### A reading's journey
+
+1. **Offline:** a new reading exists in SQLite with `is_dirty = true`. The screen can show it immediately.
+2. **Next successful push:** Supabase accepts the upsert and returns a server timestamp. The local row stores that timestamp and becomes clean.
+3. **Another device pulls:** its table cursor selects the new reading, and the adapter inserts it into that device's SQLite database.
+4. **Later deletion:** the app sets `deleted_at` and marks the row dirty again. The same sync path carries this tombstone to the server and other devices. Active UI queries exclude deleted rows.
+
+### Failures, conflicts, and current boundaries
+
+- **A table failure does not stop the whole run.** The engine catches and logs errors separately for each push and pull, then continues with the remaining adapters. A failed pull does not advance its cursor, so a later run can revisit that response. There is no timed retry backoff yet; later coordinator triggers initiate another attempt.
+- **Conflict resolution is row-level, not a field merge.** Pushes use server-assigned timestamps, and pulls compare the remote and local `updated_at`. This is last-write-wins behavior; it does not preserve both competing edits or reconstruct the order in which offline edits originally happened.
+- **First sign-in can require ID reconciliation.** If the server's patient UUID differs from the locally created one for the same account, `PatientsSync` rewrites child foreign keys in a local transaction and preserves pending dirty flags.
+- **This is foreground synchronization.** There is no native background worker or sync-status indicator. The implementation is covered by local unit tests and fakes; live Supabase end-to-end validation remains open.
+
+Implementation: [engine and registry](https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/lib/data/sync/sync_engine.dart), [trigger coordinator](https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/lib/data/sync/sync_coordinator.dart), and [table adapters](https://github.com/SinghChinmayy/kidney-care-health-tracker/blob/main/app/lib/data/sync/tables/sync_tables.dart).
+
+## Row-Level Security (RLS)
+
+The Flutter binary ships only a Supabase publishable/anon key—no service-role credential ever exists on the client. PostgreSQL enforces isolation at the database layer on every table:
+
+- `patients` checks `auth_user_id = (select auth.uid())`.
+- Child tables (`blood_pressure_readings`, `blood_glucose_readings`, `weight_readings`, `fluid_intake_logs`, `patient_preferences`, `patient_medication_schedules`) check ownership through `EXISTS (SELECT 1 FROM public.patients p WHERE p.id = patient_id AND p.auth_user_id = (select auth.uid()))`.

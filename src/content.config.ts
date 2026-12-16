@@ -138,8 +138,14 @@ const projectsCollection = defineCollection({
       url: z.string(),
     })).optional(),
 
+    /** Project domain for grouping */
+    domain: z.enum(['backend-systems', 'apps-ai', 'infra-tools']).default('backend-systems'),
+
     /** Related project slugs for cross-referencing */
     relatedProjects: z.array(z.string()).optional(),
+
+    /** Render MDX body above the structured case study sections */
+    showBodyFirst: z.boolean().default(false),
 
   }),
 });

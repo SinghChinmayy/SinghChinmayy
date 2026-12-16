@@ -1,36 +1,29 @@
 # Visual system
 
-This portfolio uses a clean, professional editorial direction: white paper, near-black ink, serif headlines, a clean sans-serif for interface text, and light rules instead of boxes and shadows. It borrows the typography of long-form journalism, not its costume: no mastheads, datelines or heavy black rules. Personality comes from the writing and the real photo; hand-drawn sketches belong in articles and skill guides, not on the homepage.
+Minimal, text-first single-column portfolio inspired by clean developer sites: one narrow reading column across all pages, restrained typography, subtle hairline dividers, and no cards, shadows, gradients, or decorative widgets.
 
-## Tokens (src/styles/global.css)
+## Tokens (`src/styles/global.css`)
 
-- Paper: `--color-bg` `#FFFFFF` in light mode. Cards sit on the same paper; separate them with rules, not fills.
-- Dark mode is deliberately soft, not inverted newsprint: charcoal paper `#1B1C1E`, warm off-white ink `#E4E2DD`, muted grey rules (`--color-rule` `#45474B`), and images dimmed slightly so the cream sketches don't glare.
-- Ink: `--color-text` `#121212`; `--color-text-secondary` `#363636` for body copy; `--color-text-muted` `#727272` for metadata and captions.
-- Rules: `--color-border` `#DFDFDF` for hairlines between items; `--color-rule` `#CFCFCF` (a slightly stronger grey) for section rules under section labels and above the footer.
-- Accent: `--color-accent` `#326891`, used sparingly for links and focus rings. No accent-coloured buttons or backgrounds; primary buttons are ink (`--color-text` background, `--color-bg` text).
-- Radius: `--border-radius-sm` 2px and `--border-radius-md` 3px. Nothing is pill-shaped except the theme toggle. No shadows, gradients or glows.
+- **Column width:** `--max-width-content` and `--max-width-article` are both `43rem` (~688px), so header, homepage, index pages, case studies, articles, resume, and footer align to the same edges.
+- **Paper & ink:**
+  - Light: `#ffffff` background, `#141414` primary ink, `#4a4a4a` secondary copy, `#737373` muted metadata, `#eaeaea` hairlines.
+  - Dark: `#111111` background, `#ededed` primary ink, `#a6a6a6` secondary copy, `#7a7a7a` muted metadata, `#232323` hairlines.
+- **Focus:** `--color-focus` (`#2563eb` light, `#7aa8cc` dark) for keyboard `:focus-visible` outlines.
+- **Radius:** `4px` (`--border-radius-sm`) and `6px` (`--border-radius-md`).
 
-## Type
+## Typography
 
-- `--font-serif` (Source Serif 4): headlines, card titles, article body, decks (summaries under headlines), pull quotes. Headlines are 700 weight with tight leading (1.1–1.2) and slight negative tracking.
-- `--font-sans` (Libre Franklin): navigation, buttons, kickers, bylines, dates, tags, captions, table text, form labels.
-- `--font-mono`: code only.
-- Kicker / section label: sans, 700, 0.75rem, uppercase, letter-spacing 0.08em, ink colour, usually sitting above a light section rule.
-- Byline: sans 0.875rem; author name 700 ink; date and reading time muted.
-- Deck: serif 1.25rem (1.125rem on phones), `--color-text-secondary`, line-height 1.45.
-
-## Layout
-
-- One content width (`--max-width-content`) for index pages; articles use a narrow reading column (`--max-width-article`, 620px) with figures allowed to break out to about 760px.
-- Index pages: a section label over a light rule, then items separated by hairline rules. Each item: kicker, serif headline, short deck, sans metadata. Avoid bordered cards with backgrounds.
-- Centered headers on article and project detail pages; left-aligned lists elsewhere.
-
-## Interaction
-
-- Links in body copy: ink or accent colour with an underline offset of 3px; headlines underline on hover only.
-- Visible 2px focus rings in the accent colour, touch targets at least 44px tall, keyboard-operable mobile menu, reduced-motion support.
+- `--font-sans` (`Inter`): all headings and body prose at calm sizes (`1.5rem`–`1.75rem` for `h1`, `0.9375rem`–`1rem` for body).
+- `--font-mono` (`JetBrains Mono`): dates, years, status markers, stack lists, and code blocks.
 
 ## Content
 
-Projects are presented as truthful case studies with constraints, decisions, current state, and lessons. No production claims are implied by prototypes.
+- Plain, direct writing without filler or inflated claims.
+- Case studies explicitly separate what is built, what is verified, and what remains planned or limited.
+
+## Homepage work hierarchy
+
+- Lead with four selected projects in the existing editorial order, then experience, writing, education, and contact. The complete project index remains one click away.
+- Projects use the full reading width: title and year, quiet domain label, summary, then case-study and source links. Avoid a metadata sidebar that squeezes the actual work.
+- Experience uses a compact date column on desktop and stacked dates on phones. Separate role from organization so both are easy to scan.
+- Preserve the existing white/black palette, Inter headings, monospace dates, theme tokens, and 43rem reading column.

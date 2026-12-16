@@ -1,0 +1,81 @@
+---
+title: Homelab
+role: Solo Operator
+year: 2025
+duration: 2025 – Present
+teamSize: 1
+outcomeSummary: >-
+  Multi-node self-hosted setup across a Raspberry Pi, Linux x86 box, and AWS
+  EC2 joined over WireGuard and Tailscale, running Docker Compose services
+  with Caddy reverse proxies, Prometheus, and Loki.
+overview: >-
+  I run a small private network across three nodes—a Raspberry Pi, a Linux x86
+  machine, and an AWS EC2 instance—to host my own tools and practice real Linux
+  operations, DNS, TLS termination, and monitoring outside toy tutorials.
+problem: >-
+  Reading about networking, reverse proxies, and observability only goes so far
+  until you debug a broken DNS route, tighten firewall rules, or lock yourself
+  out of your own box over SSH.
+constraints:
+  - Private services must bind only to loopback or the Tailscale/WireGuard interface, never public 0.0.0.0
+  - No Tailscale Funnel for internal tools
+  - Everything runs reproducibly via Docker Compose and checked-in configs
+approach: >-
+  Joined the home nodes and cloud VPS over WireGuard and Tailscale MagicDNS,
+  fronted services with Caddy for TLS, added AdGuard Home for local DNS, and
+  wired Prometheus and Loki with Grafana to inspect host and container health.
+  Also built a small Swift macOS menu bar utility (homelab-menubar) that probes
+  internal endpoints over Tailscale and checks endpoint identity before opening
+  them.
+keyDecisions:
+  - decision: Tailnet-only binding for private services
+    reasoning: >-
+      Keeping internal dashboards and tools off public ports shrinks the attack
+      surface while still letting my laptop and phone reach them anywhere.
+    alternatives:
+      - Exposing services behind public subdomains with basic auth
+  - decision: Verify service identity in health checks
+    reasoning: >-
+      Checking both HTTP 200 and an explicit service field prevents the menu bar
+      monitor from treating an unrelated process on the same port as healthy.
+    alternatives:
+      - Simple TCP port or HTTP 200 probe
+techStack:
+  - Linux
+  - Docker Compose
+  - WireGuard
+  - Tailscale
+  - Caddy
+  - Prometheus
+  - Loki
+  - Grafana
+  - Swift (menu bar monitor)
+impact:
+  qualitative: >-
+    Runs daily as my personal infrastructure for self-hosted media, study
+    tooling, private file browsing, and observability practice.
+limitations:
+  - Single-operator setup tailored to my own hardware and tailnet
+  - Hardware and host configurations change frequently as experiments come and go
+learnings:
+  - >-
+    Binding services to loopback or the tailnet interface eliminates an entire
+    class of accidental exposure mistakes
+  - >-
+    Writing small health-check tooling around your own services quickly exposes
+    assumptions about timeouts and port collisions
+featured: true
+status: ongoing
+order: 7
+domain: infra-tools
+showBodyFirst: true
+repo: https://github.com/SinghChinmayy/homelab
+relatedProjects:
+  - chaoslab-petclinic
+---
+
+## Infrastructure Topology
+
+Private services bind only to loopback or the Tailscale/WireGuard interface (never `0.0.0.0` or Tailscale Funnel), fronted by Caddy TLS and monitored via Prometheus, Loki, and Grafana—plus a Swift macOS menu bar utility (`homelab-menubar`) that checks `/health` identity over the tailnet:
+
+![Homelab topology: Mac and phone connect over WireGuard/Tailscale MagicDNS (monitored by homelab-menubar Swift app) to Raspberry Pi (AdGuard Home DNS), Linux x86 host (Docker Compose, Caddy TLS, Jellyfin, library-explorer), and AWS EC2 with Prometheus, Loki, and Grafana.](./_assets/homelab/architecture.svg)

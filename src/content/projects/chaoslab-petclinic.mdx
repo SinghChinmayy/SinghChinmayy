@@ -198,25 +198,22 @@ limitations:
     The recorded dashboard is a recording of one run, not a statistical result
 featured: true
 status: completed
-order: 0.5
+order: 3
+domain: backend-systems
+showBodyFirst: true
 repo: https://github.com/SinghChinmayy/chaoslab-petclinic
 demo: https://singhchinmayy.github.io/chaoslab-petclinic/
 nowBuilding: Guarded chaos experiments for the Spring PetClinic microservices, with a recorded Visits crash that returned HTTP 200 while visits were missing.
 relatedProjects: []
 ---
 
-ChaosLab is a local prototype built around a saved recording. It is not a
-production fault-injection service, and it has not been run against anything
-outside its own Docker Compose sandbox.
+> Local sandbox prototype built around a saved recording, not a production fault-injection service.
 
-## Architecture Overview
+## Overall Architecture
 
-The operator selects a fault. The controller uses the saved dependency map to
-predict impact, checks a healthy baseline, and injects one bounded fault into an
-allowlisted service. Locust signals and an owner-data probe feed the watchdog, and
-the resulting run record and dependency snapshot feed read-only reports. The
-`demo` link above opens the published dependency map; the resilience dashboard is
-in the repository.
+ChaosLab maps service dependencies, predicts blast radius before injection, runs one bounded fault at a time against an allowlisted Spring PetClinic container, and monitors both Prometheus metrics and an owner-data semantic probe so silent `HTTP 200` degradations get caught and reverted automatically:
+
+![ChaosLab architecture: Python controller checks baseline health, injects one bounded fault into Spring PetClinic on Docker Compose, polls Prometheus/Locust/Zipkin every second via a watchdog with kill and dead-man switches, and detects silent HTTP 200 responses with missing visit data.](./_assets/chaoslab-petclinic/architecture.svg)
 
 ## What's Built
 

@@ -2,179 +2,101 @@
 /**
  * Navigation Component
  *
- * Slim editorial masthead: serif wordmark on the left, small uppercase sans links and
- * the theme toggle on the right, hairline rule underneath. Below 768px the links move
- * into a full-width, hairline-separated panel opened by the Menu button.
- *
- * Navigation items are configured in src/config.ts and automatically include a "Home"
- * link at the beginning. Active page highlighting is handled both server-side and
- * client-side for View Transitions support.
- *
- * @component
- *
- * @example
- * ```astro
- * <Navigation />
- * ```
+ * Minimal single-row top bar aligned to the same content column:
+ * name on the left, quiet text links and theme toggle on the right.
  */
 import { getCollection } from "astro:content";
 import { siteConfig } from "../data/index";
 import ThemeToggle from "./ThemeToggle.astro";
 
 const currentPath = Astro.url.pathname;
-
-/**
- * Fetch blog posts to check for published content
- */
-const blogPosts = await getCollection("writing", ({ data }) => {
-  return data.draft !== true;
-});
-
+const blogPosts = await getCollection("writing", ({ data }) => data.draft !== true);
 const hasBlogs = blogPosts.length > 0;
 
-/**
- * Navigation items from site configuration
- */
 const navItems = siteConfig.nav.filter((item) => {
-  // Filter out items explicitly marked as hidden
-  if ("show" in item && item.show === false) {
-    return false;
-  }
-
-  if (item.href === "/blogs") {
-    return hasBlogs;
-  }
+  if ("show" in item && item.show === false) return false;
+  if (item.href === "/blogs") return hasBlogs;
   return true;
 });
 
-/**
- * Determines if a navigation item should be marked as active
- *
- * Home link is only active on the exact root path. Other links are active
- * if the current path starts with their href, allowing child pages to
- * highlight their parent navigation item.
- *
- * @param href - The navigation item's URL
- * @returns True if the navigation item should be marked as active
- */
 const isActive = (href: string) => {
-  if (href === "/") {
-    return currentPath === "/";
-  }
+  if (href === "/") return currentPath === "/";
   return currentPath.startsWith(href);
 };
 ---
 
-<div class="masthead">
 <nav class="site-nav" aria-label="Main navigation">
-  <a class="nav-brand" href="/" aria-label={`${siteConfig.author.name} home`}>{siteConfig.author.name}</a>
-  <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-navigation">
-    <span aria-hidden="true">Menu</span>
+  <a class="nav-brand" href="/" aria-label={`${siteConfig.author.name} home`}>
+    {siteConfig.author.name}
+  </a>
+
+  <button
+    class="menu-toggle"
+    type="button"
+    aria-label="Open menu"
+    aria-expanded="false"
+    aria-controls="primary-navigation"
+  >
+    Menu
   </button>
-  <div class="nav-scroll" id="primary-navigation">
+
+  <div class="nav-panel" id="primary-navigation">
     <ul class="nav-list">
-      {
-        navItems.map((item) => (
-          <li
-            class:list={[
-              "nav-item",
-              {
-                "nav-item--has-dropdown":
-                  item.children && item.children.length > 0,
-              },
-            ]}
+      {navItems.map((item) => (
+        <li class="nav-item">
+          <a
+            href={item.href}
+            class:list={["nav-link", { "nav-link--active": isActive(item.href) }]}
+            aria-current={isActive(item.href) ? "page" : undefined}
           >
-            <a
-              href={item.href}
-              class:list={[
-                "nav-link",
-                { "nav-link--active": isActive(item.href) },
-              ]}
-              aria-current={isActive(item.href) ? "page" : undefined}
-            >
-              {item.label}
-              {item.children && item.children.length > 0 && (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="dropdown-icon"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              )}
-            </a>
-            {item.children && item.children.length > 0 && (
-              <ul class="dropdown-menu">
-                {item.children
-                  .filter((child) => {
-                    if (child.show === false) return false;
-                    if (child.href === "/blogs")
-                      return hasBlogs;
-                    return true;
-                  })
-                  .map((child) => (
-                    <li class="dropdown-item">
-                      <a
-                        href={child.href}
-                        class:list={[
-                          "dropdown-link",
-                          { "dropdown-link--active": isActive(child.href) },
-                        ]}
-                      >
-                        {child.label}
-                      </a>
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </li>
-        ))
-      }
+            {item.label}
+          </a>
+        </li>
+      ))}
     </ul>
   </div>
+
   <div class="nav-end">
     <ThemeToggle />
   </div>
 </nav>
-</div>
 
 <script>
-  const menuToggle = document.querySelector('.menu-toggle');
-  const nav = document.querySelector('.site-nav');
-  menuToggle?.addEventListener('click', () => {
-    const open = nav?.classList.toggle('nav-open') ?? false;
-    menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  const menuToggle = document.querySelector(".menu-toggle");
+  const nav = document.querySelector(".site-nav");
+
+  menuToggle?.addEventListener("click", () => {
+    const open = nav?.classList.toggle("nav-open") ?? false;
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   });
-  document.querySelectorAll('.nav-link').forEach((link) => link.addEventListener('click', () => {
-    nav?.classList.remove('nav-open');
-    menuToggle?.setAttribute('aria-expanded', 'false');
-    menuToggle?.setAttribute('aria-label', 'Open menu');
-  }));
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !nav?.classList.contains("nav-open")) return;
+    nav.classList.remove("nav-open");
+    menuToggle?.setAttribute("aria-expanded", "false");
+    menuToggle?.setAttribute("aria-label", "Open menu");
+    (menuToggle as HTMLElement | null)?.focus();
+  });
+
+  document.querySelectorAll(".nav-link").forEach((link) =>
+    link.addEventListener("click", () => {
+      nav?.classList.remove("nav-open");
+      menuToggle?.setAttribute("aria-expanded", "false");
+      menuToggle?.setAttribute("aria-label", "Open menu");
+    }),
+  );
 
   function updateActiveNav() {
     const currentPath = window.location.pathname;
-    const navLinks = document.querySelectorAll(".nav-link");
-
-    navLinks.forEach((link) => {
+    document.querySelectorAll(".nav-link").forEach((link) => {
       const href = link.getAttribute("href");
-      let isActive = false;
-
-      if (href === "/") {
-        isActive = currentPath === "/";
-      } else if (href) {
-        isActive = currentPath.startsWith(href);
-      }
-
-      link.classList.toggle("nav-link--active", isActive);
-      if (isActive) {
+      const active =
+        href === "/"
+          ? currentPath === "/"
+          : Boolean(href && currentPath.startsWith(href));
+      link.classList.toggle("nav-link--active", active);
+      if (active) {
         link.setAttribute("aria-current", "page");
       } else {
         link.removeAttribute("aria-current");
@@ -182,27 +104,19 @@ const isActive = (href: string) => {
     });
   }
 
-  // Run on initial load and after each navigation
   document.addEventListener("astro:page-load", updateActiveNav);
 </script>
 
 <style>
-  /* Slim editorial masthead: serif wordmark, sans links, hairline underneath. */
-  .masthead {
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
-  }
-
   .site-nav {
     position: relative;
+    width: 100%;
     max-width: var(--max-width-content);
     margin: 0 auto;
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    min-height: 3.75rem;
-    padding: 0.5rem clamp(1rem, 4vw, 2.5rem);
-    background: var(--color-bg);
+    padding: 1.5rem 1.25rem 1rem;
   }
 
   .nav-brand {
@@ -210,146 +124,67 @@ const isActive = (href: string) => {
     align-items: center;
     min-height: 2.75rem;
     color: var(--color-text);
-    font-family: var(--font-serif);
-    font-size: 1.375rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    line-height: 1;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     white-space: nowrap;
   }
 
-  .nav-brand:hover {
-    color: var(--color-text);
-  }
-
-  .nav-scroll {
+  .nav-panel {
     flex: 1;
     min-width: 0;
   }
 
   .nav-list {
     display: flex;
-    flex-wrap: nowrap;
     justify-content: flex-end;
-    gap: clamp(1rem, 2.5vw, 1.75rem);
+    gap: 1.25rem;
     list-style: none;
     margin: 0;
-    padding: 0 0.5rem;
+    padding: 0 0.25rem;
   }
 
   .nav-item {
-    position: relative;
-    flex-shrink: 0;
     margin: 0;
+    flex-shrink: 0;
   }
 
   .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 2.75rem;
-    color: var(--color-text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    white-space: nowrap;
-    text-decoration: none;
-  }
-
-  .nav-link:hover {
-    color: var(--color-text);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 6px;
-  }
-
-  /* Active page: ink colour and a heavier ink underline. */
-  .nav-link--active,
-  .nav-link--active:hover {
-    color: var(--color-text);
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: var(--color-text);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 6px;
-  }
-
-  .dropdown-icon {
-    opacity: 0.6;
-    transition: transform var(--transition-fast);
-  }
-
-  .nav-item--has-dropdown:hover .dropdown-icon {
-    transform: rotate(180deg);
-  }
-
-  /* Dropdown (unused by the current nav config, kept for config-driven children). */
-  .dropdown-menu {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    z-index: 100;
-    min-width: 160px;
-    margin: 0;
-    padding: 0.25rem 0;
-    list-style: none;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-top: 2px solid var(--color-rule);
-    border-radius: 0;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateX(-50%);
-    transition: opacity var(--transition-fast), visibility var(--transition-fast);
-  }
-
-  .nav-item--has-dropdown:hover .dropdown-menu,
-  .nav-item--has-dropdown:focus-within .dropdown-menu {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .dropdown-item {
-    margin: 0;
-  }
-
-  .dropdown-item + .dropdown-item {
-    border-top: 1px solid var(--color-border);
-  }
-
-  .dropdown-link {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    padding: 0 1rem;
-    color: var(--color-text-secondary);
-    font-size: 0.8125rem;
-    font-weight: 500;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
     white-space: nowrap;
   }
 
-  .dropdown-link:hover,
-  .dropdown-link--active {
+  .nav-link:hover,
+  .nav-link--active {
     color: var(--color-text);
+  }
+
+  .nav-link--active {
+    font-weight: 500;
     text-decoration: underline;
+    text-decoration-color: var(--color-rule);
     text-underline-offset: 4px;
   }
 
   .nav-end {
     display: flex;
-    flex-shrink: 0;
     align-items: center;
-    padding-left: 0.75rem;
-    border-left: 1px solid var(--color-border);
+    flex-shrink: 0;
   }
 
   .menu-toggle {
     display: none;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 600px) {
     .site-nav {
       justify-content: space-between;
+      padding: 1rem 1.25rem 0.75rem;
     }
 
     .menu-toggle {
@@ -358,37 +193,34 @@ const isActive = (href: string) => {
       justify-content: center;
       min-height: 2.75rem;
       margin-left: auto;
-      padding: 0.5rem 0.875rem;
+      padding: 0 0.75rem;
       background: transparent;
-      border: 1px solid var(--color-text);
+      border: 1px solid var(--color-border);
       border-radius: var(--border-radius-sm);
-      color: var(--color-text);
+      color: var(--color-text-secondary);
+      font-size: 0.8125rem;
       cursor: pointer;
-      font-family: var(--font-sans);
-      font-size: 0.875rem;
-      font-weight: 600;
     }
 
     .nav-open .menu-toggle {
-      background: var(--color-text);
-      color: var(--color-bg);
+      color: var(--color-text);
+      border-color: var(--color-rule);
     }
 
-    /* Full-width panel below the masthead, items separated by hairlines. */
-    .nav-scroll {
+    .nav-panel {
       display: none;
       position: absolute;
       top: 100%;
-      left: 0;
-      right: 0;
+      left: 1.25rem;
+      right: 1.25rem;
       z-index: 100;
-      margin-top: 1px;
-      padding: 0 clamp(1rem, 4vw, 2.5rem) 0.5rem;
+      padding: 0.25rem 0.875rem;
       background: var(--color-bg);
-      border-bottom: 2px solid var(--color-rule);
+      border: 1px solid var(--color-border);
+      border-radius: var(--border-radius-md);
     }
 
-    .nav-open .nav-scroll {
+    .nav-open .nav-panel {
       display: block;
     }
 
@@ -399,22 +231,14 @@ const isActive = (href: string) => {
       padding: 0;
     }
 
-    .nav-item {
-      width: 100%;
-    }
-
     .nav-item + .nav-item {
       border-top: 1px solid var(--color-border);
     }
 
     .nav-link {
-      min-height: 3rem;
-      font-size: 0.875rem;
-    }
-
-    .nav-end {
-      padding-left: 0;
-      border-left: 0;
+      width: 100%;
+      min-height: 2.75rem;
+      font-size: 0.9375rem;
     }
   }
 </style>

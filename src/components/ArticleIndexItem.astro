@@ -2,9 +2,7 @@
 /**
  * ArticleIndexItem Component
  *
- * One entry in the /blogs section front: kicker (topics), serif headline,
- * serif deck, and muted sans metadata (date · reading time). Items are
- * separated by hairline rules; on wider screens the date moves into a left rail.
+ * Clean, scannable writing index entry.
  */
 interface Props {
   title: string;
@@ -12,7 +10,6 @@ interface Props {
   summary: string;
   publishDate: Date;
   topics?: string[];
-  /** Pre-formatted reading time, e.g. "6 min read" */
   readingTime?: string;
 }
 
@@ -30,137 +27,80 @@ const dateLabel = formatDate(publishDate);
 ---
 
 <article class="article-index__item">
-  <time class="article-index__date" datetime={publishDate.toISOString()}>
-    {dateLabel}
-  </time>
-
-  <div class="article-index__body">
-    {topics.length > 0 && (
-      <p class="article-index__kicker">
-        <span class="visually-hidden">Topics: </span>
-        {topics.join(' · ')}
-      </p>
-    )}
+  <div class="article-index__top">
     <h3 class="article-index__title">
       <a href={`/blogs/${slug}`}>{title}</a>
     </h3>
-    <p class="article-index__summary">{summary}</p>
-    <p class="article-index__meta">
-      <time class="article-index__meta-date" datetime={publishDate.toISOString()}>{dateLabel}</time>
-      {readingTime && (
-        <span class="article-index__reading">{readingTime}</span>
-      )}
-    </p>
+    <time class="article-index__date" datetime={publishDate.toISOString()}>
+      {dateLabel}
+    </time>
   </div>
+  <p class="article-index__summary">{summary}</p>
+  <p class="article-index__meta">
+    {topics.length > 0 && <span>{topics.join(' · ')}</span>}
+    {topics.length > 0 && readingTime && <span aria-hidden="true">·</span>}
+    {readingTime && <span>{readingTime}</span>}
+  </p>
 </article>
 
 <style>
   .article-index__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1.5rem 0;
+    padding: 1.25rem 0;
     border-bottom: 1px solid var(--color-border);
   }
 
-  /* Rail date only appears on wider screens; phones read the date in the meta row */
-  .article-index__date {
-    display: none;
+  .article-index__item:last-child {
+    border-bottom: 0;
   }
 
-  .article-index__body {
-    min-width: 0;
-    max-width: 46rem;
-  }
-
-  .article-index__kicker {
-    margin: 0 0 0.5rem;
-    font-family: var(--font-sans);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    line-height: 1.4;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text);
+  .article-index__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.375rem;
   }
 
   .article-index__title {
-    margin: 0 0 0.5rem;
-    font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 6vw, 1.875rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
   }
 
   .article-index__title a {
     color: var(--color-text);
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
     text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
   }
 
   .article-index__title a:hover {
-    color: var(--color-text);
-    text-decoration: underline;
+    text-decoration-color: var(--color-text);
+  }
+
+  .article-index__date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
   }
 
   .article-index__summary {
-    display: -webkit-box;
-    margin: 0 0 0.75rem;
-    overflow: hidden;
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    line-height: 1.45;
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
     color: var(--color-text-secondary);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
   }
 
   .article-index__meta {
     display: flex;
     flex-wrap: wrap;
+    gap: 0.4rem;
     margin: 0;
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    line-height: 1.5;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
     color: var(--color-text-muted);
-  }
-
-  .article-index__reading::before {
-    content: '·';
-    margin: 0 0.5rem;
-  }
-
-  @media (min-width: 768px) {
-    .article-index__item {
-      grid-template-columns: 10rem minmax(0, 1fr);
-      gap: 2rem;
-      padding: 1.75rem 0;
-    }
-
-    .article-index__date {
-      display: block;
-      padding-top: 0.1rem;
-      font-family: var(--font-sans);
-      font-size: var(--font-size-xs);
-      font-weight: 700;
-      line-height: 1.4;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--color-text);
-      white-space: nowrap;
-    }
-
-    .article-index__meta-date {
-      display: none;
-    }
-
-    .article-index__reading::before {
-      content: none;
-    }
-
-    .article-index__summary {
-      font-size: 1.125rem;
-    }
   }
 </style>

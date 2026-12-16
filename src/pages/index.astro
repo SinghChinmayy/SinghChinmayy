@@ -1,1152 +1,484 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import SEO from '../components/SEO.astro';
-import StructuredData from '../components/StructuredData.astro';
-import ForwardLink from '../components/ForwardLink.astro';
-import ProjectIndexItem from '../components/ProjectIndexItem.astro';
-import { getCollection } from 'astro:content';
-import { Picture } from 'astro:assets';
-import profilePic from '../assets/images/profilePic.png';
-import stickyPreview from '../assets/images/sticky-preview.jpg';
-import { siteConfig } from '../data/index';
-import awsBadge from '../assets/Certifications/AWS/aws-academy-graduate-cloud-foundations-training-bad.png';
-import awsCertificate from '../assets/Certifications/AWS/AWS_Academy_Graduate___Cloud_Foundations___Training_Badge_Badge20260716-8-2s66j3.pdf';
-import ibmCertificate from '../assets/Certifications/IBMDesign20260915-20-xfmpjj.pdf';
-import amfiCertificate from '../assets/Certifications/AMFI_INDIA/1749477044045.jpeg';
-import courseraDigitalSystems from '../assets/Certifications/Coursera/CERTIFICATE_LANDING_PAGE~BNXSSGE9Z7UW.jpeg';
-import courseraJava from '../assets/Certifications/Coursera/CERTIFICATE_LANDING_PAGE~489ZTO7YQW2I.jpeg';
-import courseraDataStructures from '../assets/Certifications/Coursera/CERTIFICATE_LANDING_PAGE~9LFD9JPQKOQT.jpeg';
-import courseraLinearRegression from '../assets/Certifications/Coursera/1755159608816.jpeg';
-import courseraC from '../assets/Certifications/Coursera/Coursera 9P5E3RK9UJLU.pdf';
-import courseraDocker from '../assets/Certifications/Coursera/Coursera 2G6SK49FW4BU.pdf';
-import ibmIot from '../assets/Certifications/IBM-skill_build/1755457040788.jpeg';
-import ibmBedrock from '../assets/Certifications/IBM-skill_build/1755457171782.jpeg';
-import ibmAgenticAi from '../assets/Certifications/IBM-skill_build/1755457363567.jpeg';
-import ibmRag from '../assets/Certifications/IBM-skill_build/1755457475189.jpeg';
-import ibmGranite from '../assets/Certifications/IBM-skill_build/1755457609740.jpeg';
-import ibmOpenSearch from '../assets/Certifications/IBM-skill_build/1755457677750.jpeg';
-import ibmAiAgents from '../assets/Certifications/IBM-skill_build/1755457865036.jpeg';
-import bootDevLinux from '../assets/Certifications/boot.dev/ac713580-a863-4970-968a-0a3281207d56.jpeg';
-import bootDevPython from '../assets/Certifications/boot.dev/bdeedf6a-e1ef-4174-86d4-707cdfd094a6.jpeg';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SEO from "../components/SEO.astro";
+import StructuredData from "../components/StructuredData.astro";
+import SectionHead from "../components/SectionHead.astro";
+import { getCollection } from "astro:content";
+import { siteConfig } from "../data/index";
 
-const projects = await getCollection('projects');
-const featuredProjects = projects.filter((project) => project.data.featured).sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)).slice(0, 3);
-const currentProject = projects.find((project) => project.data.current) ?? featuredProjects[0];
-const currentPreviews: Record<string, { src: ImageMetadata; alt: string }> = {
-  sticky: { src: stickyPreview, alt: 'Sticky explaining how the heart works: the stickman points at a circled diagram on a search results page, with labels for each chamber.' },
+const allProjects = await getCollection("projects");
+const byOrder = (a: (typeof allProjects)[number], b: (typeof allProjects)[number]) =>
+  (a.data.order ?? 999) - (b.data.order ?? 999);
+const projects = allProjects.filter((p) => p.data.featured).sort(byOrder).slice(0, 4);
+
+const domainLabel: Record<string, string> = {
+  "backend-systems": "backend & systems",
+  "apps-ai": "apps & offline-first",
+  "infra-tools": "infra & native",
 };
-const currentPreview = currentProject ? currentPreviews[currentProject.id] : undefined;
-const currentSite = currentProject?.data.links?.find(({ url }) => /^https?:\/\//.test(url));
-const allPosts = (await getCollection('writing', ({ data }) => data.draft !== true)).sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
-const posts = allPosts.slice(0, 3);
-const numbers = [
-  { value: String(projects.length), label: 'project case studies' },
-  { value: '221', label: 'tests in my latest full-stack build' },
-  { value: String(allPosts.length), label: 'technical articles' },
+
+const allPosts = (await getCollection("writing", ({ data }) => data.draft !== true)).sort(
+  (a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime(),
+);
+const posts = allPosts.slice(0, 4);
+
+const notes = await getCollection("notes");
+
+const social = (platform: string) =>
+  siteConfig.social.find((link) => link.platform === platform)?.url ?? "";
+const github = social("github");
+const linkedin = social("linkedin");
+const twitter = social("twitter");
+
+const experience = [
+  {
+    period: "Nov 2026 – Present",
+    role: "Co-founder & Developer",
+    organization: "Sticky",
+    summary:
+      "Building an Electron desktop companion that reads selected text, PDFs, or a circled region of the screen and animates short explanations using local Claude Code or Codex CLI.",
+  },
+  {
+    period: "May – Jul 2026",
+    role: "Software Engineering Intern",
+    organization: "QTech India",
+    summary:
+      "Worked in a 3-person team on a Python, FastAPI, and PostgreSQL ingestion/ETL pipeline on AWS (EC2, S3, Lambda) for live-feed clipping and timestamping, monitored with CloudWatch.",
+  },
+  {
+    period: "Feb 2024 – Present",
+    role: "Software Developer",
+    organization: "Freelance",
+    summary:
+      "Delivered 5+ client web, mobile, and cloud projects including a WhatsApp Cloud API integration, cutting cloud operating costs by ~30% through CDN and storage cleanup.",
+  },
+  {
+    period: "2024",
+    role: "Technical Lead",
+    organization: "RADAR Robotics Club · MIT Manipal",
+    summary:
+      "Led robot design, embedded C/C++ firmware, and competition testing; won the Regional Robo Wars championship.",
+  },
 ];
-const githubProfile = siteConfig.social.find(({ platform }) => platform === 'github')?.url ?? 'https://github.com/SinghChinmayy';
-const githubUsername = githubProfile.split('/').filter(Boolean).pop() ?? 'SinghChinmayy';
-const shorten = (text: string, maxLength = 180) => {
-  if (text.length <= maxLength) return text;
-  const cut = text.slice(0, maxLength - 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.–—-]+$/, '')}…`;
+
+const projectSummaries: Record<string, string> = {
+  "kidney-care":
+    "Offline-first Flutter + Drift/SQLite + Supabase PostgreSQL prototype built so vitals save locally first and sync incrementally via cursors under Row-Level Security.",
+  "car-dealership-inventory":
+    "Full-stack FastAPI, PostgreSQL, and React kata built red-green-refactor with AI coding agents to verify atomic purchase locking under concurrent requests and strict CI migrations.",
+  "chaoslab-petclinic":
+    "Guarded fault-injection runner for Spring PetClinic microservices (Docker Compose, Prometheus, Locust, Zipkin) built to catch silent failures where gateways return HTTP 200 with missing data.",
+  pewceps:
+    "Offline-first Kotlin/Jetpack Compose Android tracker paired with a self-hosted Fastify + PostgreSQL 17 (TimescaleDB + pgvector) sync server—built to correlate daily habits and health inputs against measured outcomes.",
+  sticky:
+    "Desktop learning companion (Electron, Canvas, Claude/Codex CLI) built so explanations happen right beside what you are reading instead of a separate chat window.",
+  muse:
+    "Open-source Swift macOS menu bar app that makes the Magic Mouse surface act like a tiny trackpad; built test-first (79 tests) because one-finger brushes kept triggering accidental scrolls.",
+  homelab:
+    "Multi-node setup across Raspberry Pi, Linux, and AWS over WireGuard and Tailscale, built to host personal tools and practice Linux networking, Caddy, Prometheus, and Loki.",
+  "nlp-search-engine":
+    "Modular Python ingestion, Unicode normalization, regex tokenization, and inverted-index pipeline built from scratch to see how search retrieval works without external libraries.",
 };
-const techGroups = [
-  { label: 'Languages', technologies: ['Go', 'Python', 'C++', 'Java'] },
-  { label: 'Backend & Data', technologies: ['REST / JSON', 'PostgreSQL', 'Supabase', 'SQLite'] },
-  { label: 'Infrastructure', technologies: ['AWS', 'Docker', 'Linux', 'Background workers'] },
-  { label: 'Observability', technologies: ['Prometheus', 'OpenTelemetry'] },
-  { label: 'AI & Foundations', technologies: ['Amazon Bedrock', 'OpenSearch', 'RAG', 'Data structures & algorithms'] },
-];
+
 const certifications = [
-  {
-    issuer: 'AWS Academy',
-    title: 'Graduate — Cloud Foundations',
-    date: '2026',
-    description: 'Training badge covering foundational cloud concepts and AWS services.',
-    preview: awsBadge.src,
-    certificate: awsCertificate,
-    alt: 'AWS Academy Graduate Cloud Foundations badge',
-  },
-  {
-    issuer: 'IBM SkillsBuild',
-    title: 'Web Development Fundamentals',
-    date: '2026',
-    description: 'Digital credential covering foundational web development concepts.',
-    certificate: ibmCertificate,
-    alt: 'IBM SkillsBuild Web Development Fundamentals certificate',
-  },
-  { issuer: 'AMFI India', title: 'AMFI Registered Mutual Fund Distributor', date: '2024', description: 'Registration card issued by the Association of Mutual Funds in India.', preview: amfiCertificate.src, certificate: amfiCertificate.src, alt: 'AMFI Registered Mutual Fund Distributor card' },
-  { issuer: 'Coursera · UAB', title: 'Digital Systems: From Logic Gates to Processors', date: '2024', description: 'Online course authorized by Universitat Autònoma de Barcelona.', preview: courseraDigitalSystems.src, certificate: courseraDigitalSystems.src, alt: 'Coursera Digital Systems certificate' },
-  { issuer: 'Coursera · University of Pennsylvania', title: 'Introduction to Java and Object-Oriented Programming', date: '2024', description: 'Online non-credit course offered through Coursera.', preview: courseraJava.src, certificate: courseraJava.src, alt: 'Coursera Introduction to Java certificate' },
-  { issuer: 'Coursera · University of Illinois', title: 'Ordered Data Structures', date: '2024', description: 'Online course in computer science and data structures.', preview: courseraDataStructures.src, certificate: courseraDataStructures.src, alt: 'Coursera Ordered Data Structures certificate' },
-  { issuer: 'Coursera Project Network', title: 'Linear Regression with Python', date: '2025', description: 'Hands-on project certificate in Python and machine learning.', preview: courseraLinearRegression.src, certificate: courseraLinearRegression.src, alt: 'Coursera Linear Regression with Python certificate' },
-  { issuer: 'Coursera Project Network', title: 'Learn Fundamentals of Computer Programming with C Language', date: '2024', description: 'Guided project certificate in C programming fundamentals.', certificate: courseraC, alt: 'Coursera C programming certificate' },
-  { issuer: 'Coursera Project Network', title: 'Docker for Absolute Beginners', date: '2024', description: 'Guided project certificate covering Docker fundamentals.', certificate: courseraDocker, alt: 'Coursera Docker certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'Workshop on Connecting to IoT by IBMer', date: '2025', description: 'Completion certificate for an IBM SkillsBuild workshop.', preview: ibmIot.src, certificate: ibmIot.src, alt: 'IBM SkillsBuild Connecting to IoT certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'AWS Lab — Bedrock Agent Integration via API', date: '2025', description: 'Completion certificate for an applied AWS Bedrock lab.', preview: ibmBedrock.src, certificate: ibmBedrock.src, alt: 'IBM SkillsBuild AWS Bedrock certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'AWS Lab — Agentic AI', date: '2025', description: 'Completion certificate for an applied agentic AI lab.', preview: ibmAgenticAi.src, certificate: ibmAgenticAi.src, alt: 'IBM SkillsBuild Agentic AI certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'Unleashing the Power of AI Agents', date: '2025', description: 'Completion certificate for an AI agents learning course.', preview: ibmAiAgents.src, certificate: ibmAiAgents.src, alt: 'IBM SkillsBuild AI Agents certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'Introduction to Retrieval Augmented Generation', date: '2025', description: 'Completion certificate covering RAG concepts and workflows.', preview: ibmRag.src, certificate: ibmRag.src, alt: 'IBM SkillsBuild RAG certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'Classifying Data Using IBM Granite', date: '2025', description: 'Completion certificate for a data classification course.', preview: ibmGranite.src, certificate: ibmGranite.src, alt: 'IBM SkillsBuild IBM Granite certificate' },
-  { issuer: 'IBM SkillsBuild', title: 'Building RAG Workflows with Amazon OpenSearch Service', date: '2025', description: 'Completion certificate for an applied RAG and OpenSearch course.', preview: ibmOpenSearch.src, certificate: ibmOpenSearch.src, alt: 'IBM SkillsBuild Amazon OpenSearch certificate' },
-  { issuer: 'Boot.dev', title: 'Learn Linux', date: '2025', description: 'Certificate of completion for Boot.dev’s Linux course.', preview: bootDevLinux.src, certificate: bootDevLinux.src, alt: 'Boot.dev Learn Linux certificate' },
-  { issuer: 'Boot.dev', title: 'Learn to Code in Python', date: '2025', description: 'Certificate of completion for Boot.dev’s Python course.', preview: bootDevPython.src, certificate: bootDevPython.src, alt: 'Boot.dev Learn to Code in Python certificate' },
+  { year: "2026", title: "AWS Academy Cloud Foundations", issuer: "AWS" },
+  { year: "2026", title: "Web Development Fundamentals & AI/RAG Labs", issuer: "IBM SkillsBuild" },
+  { year: "2025", title: "Systems & DevOps (Linux, Python, Docker)", issuer: "Boot.dev" },
+  { year: "2024–2025", title: "Programming in Python", issuer: "University of Pennsylvania (Coursera)" },
 ];
-const featuredCertificationTitles = new Set([
-  'Graduate — Cloud Foundations',
-  'Web Development Fundamentals',
-  'Digital Systems: From Logic Gates to Processors',
-  'Ordered Data Structures',
-  'Linear Regression with Python',
-  'Docker for Absolute Beginners',
-]);
-const featuredCertifications = certifications.filter(({ title }) => featuredCertificationTitles.has(title));
-const otherCertifications = certifications.filter(({ title }) => !featuredCertificationTitles.has(title));
-const certificationCategory = (title: string) => {
-  if (/AWS|Docker|Linux/.test(title)) return 'Cloud & DevOps';
-  if (/Linear Regression|RAG|Agent|Granite/.test(title)) return 'AI & Data';
-  if (/Web Development|Digital Systems|Java|Data Structures|C Language|Python/.test(title)) return 'Software Development';
-  return 'Other Professional Credentials';
-};
-const certificationCategories = ['Cloud & DevOps', 'AI & Data', 'Software Development', 'Other Professional Credentials']
-  .map((label) => ({ label, items: otherCertifications.filter(({ title }) => certificationCategory(title) === label) }))
-  .filter(({ items }) => items.length > 0);
+
+const postDate = (date: Date) =>
+  date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 ---
 
 <BaseLayout>
-  <SEO slot="head" title={`${siteConfig.author.name} — ${siteConfig.author.title}`} description={siteConfig.description} type="website" noSuffix />
-  <StructuredData type="WebSite" /><StructuredData type="Person" />
-  <div class="home-page">
-    <div class="hero-shell">
-      <section class="hero">
-        <div class="hero-left">
-          <p class="eyebrow"><span class="eyebrow-role">Software Engineer · </span>Backend &amp; Infrastructure</p>
-          <h1>Reliable backend systems, built test-first.</h1>
-          <p class="hero-sub">I’m Chinmay Singh, a Computer Science (AI) student at Manipal Institute of Technology. I design and build APIs, data pipelines, and infrastructure tooling, treating tests, CI, and documentation as part of the work.</p>
-          <p class="hero-status"><span class="status-dot" aria-hidden="true"></span>Open to early-career roles in backend, platform, and infrastructure</p>
-          <div class="hero-cta"><a href="/projects" class="btn-primary">View projects <span aria-hidden="true">→</span></a><a href="/resume" class="btn-secondary">Resume</a><a class="profile-link btn-secondary" href={githubProfile} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></div>
-        </div>
-        <figure class="hero-portrait">
-          <Picture
-            src={profilePic}
-            alt="Portrait of Chinmay Singh"
-            formats={['avif', 'webp']}
-            fallbackFormat="jpeg"
-            widths={[96, 192, 288, 368]}
-            sizes="(min-width: 900px) 288px, 96px"
-            width={368}
-            height={460}
-            loading="eager"
-            fetchpriority="high"
-            decoding="async"
-          />
-          <figcaption><span class="portrait-name">{siteConfig.author.name}</span><span class="portrait-place">{siteConfig.author.location}</span></figcaption>
-        </figure>
-      </section>
-    </div>
+  <SEO
+    slot="head"
+    title={`${siteConfig.author.name} — ${siteConfig.author.title}`}
+    description={siteConfig.description}
+    type="website"
+    noSuffix
+  />
+  <StructuredData type="WebSite" />
+  <StructuredData type="Person" />
 
-    {currentProject && <section class:list={['now-building', { 'has-media': currentPreview }]} aria-labelledby="now-heading">
-      {currentPreview && <a class="now-media" href={currentSite?.url ?? `/projects/${currentProject.id}`} tabindex="-1" aria-hidden="true" {...(currentSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-        <Picture src={currentPreview.src} alt={currentPreview.alt} formats={['avif', 'webp']} widths={[360, 560, 720]} sizes="(min-width: 768px) 360px, calc(100vw - 2rem)" loading="lazy" decoding="async" />
-      </a>}
-      <div class="now-body">
-        <p class="now-label">Currently building</p>
-        <h2 class="now-title" id="now-heading"><a href={`/projects/${currentProject.id}`}>{currentProject.data.title}</a></h2>
-        <p class="now-description">{currentProject.data.nowBuilding ?? currentProject.data.outcomeSummary}</p>
-        <div class="now-links">
-          <a href={`/projects/${currentProject.id}`}>About the project <span aria-hidden="true">→</span></a>
-          {currentSite && <a href={currentSite.url} target="_blank" rel="noopener noreferrer">Visit {currentSite.url.replace(/^https?:\/\//, '').replace(/\/$/, '')} <span aria-hidden="true">↗</span></a>}
-        </div>
-      </div>
-    </section>}
-
-    <section class="about-section" aria-labelledby="about-heading">
-      <div class="section-header"><p class="section-kicker">About</p></div>
-      <div class="about-grid">
-      <div class="about-copy">
-        <h2 id="about-heading">Backend engineering with a focus on reliability.</h2>
-        <p>I’m a software engineer focused on backend development and infrastructure. I start from a clear model of the data and its failure modes, and I build systems that leave evidence behind: tests, logs, metrics, and a written record of each design decision.</p>
-        <p class="about-exploring"><span>Currently exploring</span> Go services, observability with Prometheus and OpenTelemetry, and reliable data synchronization.</p>
-      </div>
-      </div>
-    </section>
-
-    <section class="numbers" aria-labelledby="numbers-heading">
-      <div class="section-header"><p class="section-kicker" id="numbers-heading">At a glance</p></div>
-      <ul class="numbers-grid">
-        {numbers.map((item) => <li class="number-cell">
-          <span class="number-value">{item.value}</span>
-          <span class="number-label">{item.label}</span>
-        </li>)}
+  <div class="home">
+    <section class="intro" aria-labelledby="hero-name">
+      <h1 class="hero-name" id="hero-name">{siteConfig.author.name}</h1>
+      <p class="hero-meta">
+        Software Engineer · B.Tech CS (AI), MIT Manipal (2027) · {siteConfig.author.location}
+      </p>
+      <p class="hero-bio">
+        I build backend services, data pipelines, infrastructure tooling, and desktop and mobile
+        apps. I care about systems that stay predictable under real use, backed by tests and plain
+        notes on what actually works.
+      </p>
+      <ul class="hero-links" aria-label="Primary links">
+        <li><a href={`mailto:${siteConfig.author.email}`}>Email</a></li>
+        {github && <li><a href={github} target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>}
+        {linkedin && <li><a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>}
+        {twitter && <li><a href={twitter} target="_blank" rel="noopener noreferrer">X ↗</a></li>}
+        <li><a href="/resume">Resume →</a></li>
       </ul>
     </section>
 
-    <section class="selected-projects" aria-labelledby="selected-projects-heading">
-      <div class="section-header">
-        <p class="section-kicker">Selected work</p>
-        <ForwardLink href="/projects" text="View all" variant="muted" />
-      </div>
-      <h2 class="section-title" id="selected-projects-heading">Featured projects</h2>
-      <div class="project-home-list">
-        {featuredProjects.map((project, index) => <ProjectIndexItem
-          number={String(index + 1).padStart(2, '0')}
-          title={project.data.title}
-          slug={project.id}
-          summary={shorten(project.data.outcomeSummary, 170)}
-          year={project.data.year}
-          status={project.data.status}
-          techStack={project.data.techStack.length > 5 ? [...project.data.techStack.slice(0, 4), `+${project.data.techStack.length - 4} more`] : project.data.techStack}
-        />)}
-      </div>
-    </section>
-
-    <section class="stack-section" aria-labelledby="stack-heading">
-      <div class="section-header stack-header">
-        <p class="section-kicker">Technical skills</p>
-      </div>
-      <h2 class="section-title" id="stack-heading">Languages &amp; tools</h2>
-      <div class="stack-groups">
-        {techGroups.map((group) => {
-          return <div class="stack-group">
-            <h3 class="stack-group-title">{group.label}</h3>
-            <p class="stack-values">
-              {group.technologies.map((technology, index) => <>
-                <span class="stack-value">{technology}</span>{index < group.technologies.length - 1 && <span class="stack-separator" aria-hidden="true">·</span>}
-              </>)}
-            </p>
-          </div>;
+    <section class="section" aria-labelledby="projects-heading">
+      <SectionHead
+        id="projects-heading"
+        label="Selected projects"
+        href="/projects"
+        linkText={`All ${allProjects.length} projects`}
+      />
+      <ul class="project-list">
+        {projects.map((project) => {
+          const summary = projectSummaries[project.id] ?? project.data.outcomeSummary;
+          const externalUrl = project.data.repo ?? project.data.demo ??
+            project.data.links?.find((l) => /^https?:\/\//.test(l.url))?.url;
+          const externalLabel = project.data.repo ? "Source" : "Website";
+          return (
+            <li class="project-row">
+              <div class="row-head">
+                <h3 class="row-title project-title">
+                  <a href={`/projects/${project.id}`}>{project.data.title}</a>
+                </h3>
+                <span class="row-date">{project.data.year}</span>
+              </div>
+              <p class="project-domain">{domainLabel[project.data.domain] ?? project.data.domain}</p>
+              <p class="row-desc">{summary}</p>
+              <div class="project-links">
+                <a href={`/projects/${project.id}`} aria-label={`Read ${project.data.title} case study`}>
+                  Read case study <span aria-hidden="true">→</span>
+                </a>
+                {externalUrl && (
+                  <a class="row-ext" href={externalUrl} target="_blank" rel="noopener noreferrer"
+                    aria-label={`${project.data.title} ${externalLabel.toLowerCase()} (opens in new tab)`}>
+                    {externalLabel} <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
+            </li>
+          );
         })}
-      </div>
+      </ul>
     </section>
 
-    <section class="certifications-section" aria-labelledby="certifications-heading">
-      <div class="section-header">
-        <p class="section-kicker">Credentials</p>
-      </div>
-      <h2 class="section-title" id="certifications-heading">Certifications</h2>
-      <p class="certification-subtitle">Professional certifications and completed technical coursework.</p>
-      <div class="certifications-table">
-        <div class="certifications-table-header" aria-hidden="true"><span>Certificate</span><span>Issuer</span><span>Year / View</span></div>
-        {featuredCertifications.map((certification) => <a class="certification-item" href={certification.certificate} target="_blank" rel="noopener noreferrer">
-          <span class="certification-name">{certification.title}</span>
-          <span class="certification-issuer">{certification.issuer}</span>
-          <span class="certification-action"><time>{certification.date}</time><span class="certification-link" aria-label={`View ${certification.title} certificate`}>View ↗</span></span>
-        </a>)}
-      </div>
-      {otherCertifications.length > 0 && <div class="certifications-more">
-        <button class="certifications-toggle" type="button" aria-expanded="false" aria-controls="all-certifications">
-          <span data-certifications-label>View all certifications</span> <span aria-hidden="true" data-certifications-icon>↓</span>
-        </button>
-        <div class="certifications-list" id="all-certifications" data-certifications-list hidden>
-          {certificationCategories.map((category) => <section class="certification-category" aria-labelledby={`category-${category.label.toLowerCase().replaceAll(' ', '-')}`}>
-            <h3 id={`category-${category.label.toLowerCase().replaceAll(' ', '-')}`}>{category.label}</h3>
-            <div class="certification-category-table">
-              {category.items.map((certification) => <a class="certification-item" href={certification.certificate} target="_blank" rel="noopener noreferrer">
-                <span class="certification-name">{certification.title}</span>
-                <span class="certification-issuer">{certification.issuer}</span>
-                <span class="certification-action"><time>{certification.date}</time><span class="certification-link" aria-label={`View ${certification.title} certificate`}>View ↗</span></span>
-              </a>)}
+    <section class="section" aria-labelledby="experience-heading">
+      <SectionHead id="experience-heading" label="Experience" href="/resume" linkText="Full resume" />
+      <ul class="timeline experience-list">
+        {experience.map((item) => (
+          <li class="timeline-row experience-row">
+            <span class="row-date">{item.period}</span>
+            <div class="row-body">
+              <h3 class="row-title">{item.role}</h3>
+              <p class="experience-organization">{item.organization}</p>
+              <p class="row-desc">{item.summary}</p>
             </div>
-          </section>)}
-        </div>
-      </div>}
+          </li>
+        ))}
+      </ul>
     </section>
 
-    {posts.length > 0 && <section class="recent-writing">
-      <div class="section-header"><p class="section-kicker">Writing</p><ForwardLink href="/blogs" text="View all" variant="muted" /></div>
-      <h2 class="section-title">Recent articles</h2>
-      <div class="writing-grid">{posts.map((post) => <a href={`/blogs/${post.id}`} class="writing-item">
-        <time class="writing-date" datetime={post.data.publishDate.toISOString()}>{post.data.publishDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</time>
-        <h3 class="writing-title">{post.data.title}</h3><p class="writing-description">{shorten(post.data.description, 150)}</p>
-      </a>)}</div>
-    </section>}
+    {posts.length > 0 && (
+      <section class="section" aria-labelledby="writing-heading">
+        <SectionHead
+          id="writing-heading"
+          label="Writing"
+          href="/blogs"
+          linkText={`All ${allPosts.length} articles`}
+        />
+        <ul class="timeline">
+          {posts.map((post) => (
+            <li class="timeline-row">
+              <time class="row-date" datetime={post.data.publishDate.toISOString()}>
+                {postDate(post.data.publishDate)}
+              </time>
+              <div class="row-body">
+                <h3 class="row-title">
+                  <a href={`/blogs/${post.id}`}>{post.data.title}</a>
+                </h3>
+                <p class="row-desc">{post.data.description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {notes.length > 0 && (
+          <p class="notes-nudge">
+            Also keeping <a href="/notes">{notes.length} engineering notes &amp; solved problems</a> while studying.
+          </p>
+        )}
+      </section>
+    )}
 
-    <section class="activity-section" aria-labelledby="activity-heading">
-      <div class="section-header activity-header">
-        <p class="section-kicker">Open source</p>
-        <a class="activity-link" href={githubProfile} target="_blank" rel="noopener noreferrer">View profile <span aria-hidden="true">↗</span></a>
-      </div>
-      <h2 class="section-title" id="activity-heading">GitHub activity</h2>
-      <a class="activity-heatmap" href={githubProfile} target="_blank" rel="noopener noreferrer" aria-label={`View ${githubUsername}'s GitHub contribution activity`}>
-        <img src={`https://ghchart.rshah.org/326891/${githubUsername}`} alt={`GitHub contribution heatmap for ${githubUsername}`} loading="lazy" />
-      </a>
+    <section class="section" aria-labelledby="certs-heading">
+      <SectionHead id="certs-heading" label="Education & Certifications" />
+      <ul class="compact-list">
+        <li>
+          <span class="row-date">2023 – 2027</span>
+          <span>
+            <strong>Manipal Institute of Technology, MAHE</strong> — B.Tech CSE (AI), Computer Vision minor
+          </span>
+        </li>
+        <li>
+          <span class="row-date">2024</span>
+          <span>
+            <strong>Rakuten India Rakathon</strong> — Top 10 finalist among 100 shortlisted teams
+          </span>
+        </li>
+        {certifications.map((cert) => (
+          <li>
+            <span class="row-date">{cert.year}</span>
+            <span>
+              <strong>{cert.title}</strong> — {cert.issuer}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
 
-    <section class="cta"><div class="section-header"><p class="section-kicker">Contact</p></div><h2>Let’s work together.</h2><p>I’m looking for early-career software engineering roles and collaborations in backend, platform, and infrastructure engineering. I’m happy to discuss opportunities, projects, or system design.</p><div class="cta-buttons"><a href="/contact" class="btn-primary">Get in touch</a><a href="/resume" class="btn-secondary">View resume</a></div></section>
+    <section class="section" aria-labelledby="contact-heading">
+      <SectionHead id="contact-heading" label="Contact" href="/contact" linkText="All links" />
+      <p class="contact-line">
+        Open to early-career software engineering, backend, and platform roles. Reach me at{" "}
+        <a href={`mailto:${siteConfig.author.email}`}>{siteConfig.author.email}</a>.
+      </p>
+    </section>
   </div>
 </BaseLayout>
 
-<script>
-  const toggle = document.querySelector<HTMLButtonElement>('.certifications-toggle');
-  const list = document.querySelector<HTMLElement>('[data-certifications-list]');
-  const label = document.querySelector<HTMLElement>('[data-certifications-label]');
-  const icon = document.querySelector<HTMLElement>('[data-certifications-icon]');
-
-  toggle?.addEventListener('click', () => {
-    if (!list || !label || !icon) return;
-    const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
-    toggle.setAttribute('aria-expanded', String(!isExpanded));
-    label.textContent = isExpanded ? 'View all certifications' : 'Show less';
-    icon.textContent = isExpanded ? '↓' : '↑';
-
-    if (isExpanded) {
-      list.classList.remove('is-expanded');
-      window.setTimeout(() => list.setAttribute('hidden', ''), 240);
-    } else {
-      list.removeAttribute('hidden');
-      requestAnimationFrame(() => list.classList.add('is-expanded'));
-    }
-  });
-</script>
-
 <style>
-  /* Front-page layout: section labels over heavy ink rules, items between hairlines. */
-  .home-page {
-    width: min(100%, var(--max-width-content));
+  .home {
+    width: 100%;
+    max-width: var(--max-width-content);
     margin: 0 auto;
-    padding: 0 clamp(1rem, 4vw, 2.5rem) 4rem;
+    padding: 2rem 1.25rem 5rem;
   }
 
-  /* ---------- Shared editorial pieces ---------- */
-  .eyebrow,
-  .section-kicker {
-    margin: 0;
-    color: var(--color-text);
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
+  .intro {
+    margin-bottom: 3.5rem;
   }
 
-  .section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    min-height: 2.75rem;
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 2px solid var(--color-rule);
-  }
-
-  .section-header :global(.arrow-link) {
-    min-height: 2.75rem;
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-  }
-
-  .section-title {
-    margin: 0 0 1.25rem;
-    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-  }
-
-  .btn-primary,
-  .btn-secondary {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.625rem 1.125rem;
-    border: 1px solid var(--color-text);
-    border-radius: var(--border-radius-sm);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
+  .hero-name {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
     font-weight: 600;
-    line-height: 1.2;
-    text-decoration: none;
-    box-shadow: none;
-  }
-
-  /* Primary = ink button. */
-  .btn-primary {
-    background: var(--color-text);
-    color: var(--color-bg);
-  }
-
-  .btn-primary:hover {
-    background: var(--color-text-secondary);
-    border-color: var(--color-text-secondary);
-    color: var(--color-bg);
-  }
-
-  /* Secondary = outline on paper. */
-  .btn-secondary {
-    background: transparent;
-    color: var(--color-text);
-  }
-
-  .btn-secondary:hover {
-    background: transparent;
-    color: var(--color-text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .cta-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  /* Phones: one full-width primary action, two secondary actions side by side. */
-  .hero-cta {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
-  }
-
-  .hero-cta .btn-primary {
-    grid-column: 1 / -1;
-  }
-
-  @media (min-width: 600px) {
-    .hero-cta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.75rem;
-    }
-  }
-
-  /* ---------- Hero ---------- */
-  .hero {
-    display: grid;
-    gap: 1.5rem;
-    padding: clamp(1.5rem, 6vw, 3.5rem) 0 clamp(1rem, 3vw, 1.5rem);
-  }
-
-  .hero-left {
-    max-width: 44rem;
-  }
-
-  .hero h1 {
-    max-width: 20ch;
-    margin: 0.75rem 0 1rem;
-    font-size: clamp(2.125rem, 4.5vw, 3.25rem);
-    font-weight: 600;
-    line-height: 1.1;
     letter-spacing: -0.02em;
-  }
-
-  /* Phones: the byline above already says who; keep the eyebrow to one line. */
-  .eyebrow-role {
-    display: none;
-  }
-
-  @media (min-width: 600px) {
-    .eyebrow-role {
-      display: inline;
-    }
-  }
-
-  /* Availability line: small sans text with a status dot. */
-  .hero-status {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    max-width: 36rem;
-    margin: 0 0 1.5rem;
-    color: var(--color-text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.5;
-  }
-
-  .status-dot {
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: #30a46c;
-    transform: translateY(-0.05rem);
-  }
-
-  /* Phones: the portrait is a compact byline above the headline, not a large
-     photo below the buttons. Wide screens: a full portrait in the right column. */
-  .hero-portrait {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    order: -1;
-    margin: 0;
-  }
-
-  .hero-portrait :global(picture) {
-    flex: none;
-  }
-
-  .hero-portrait img {
-    display: block;
-    width: 4rem;
-    height: 4rem;
-    object-fit: cover;
-    object-position: 50% 30%;
-    border-radius: 50%;
-  }
-
-  .hero-portrait figcaption {
-    display: grid;
-    gap: 0.125rem;
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    line-height: 1.35;
-  }
-
-  .portrait-name {
     color: var(--color-text);
+  }
+
+  .hero-meta {
+    margin: 0 0 1.25rem;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  .hero-bio {
+    margin: 0 0 1.25rem;
     font-size: 0.9375rem;
-    font-weight: 700;
-  }
-
-  .portrait-place {
-    color: var(--color-text-muted);
-  }
-
-  @media (min-width: 900px) {
-    .hero-portrait {
-      display: block;
-      order: 0;
-      width: 100%;
-    }
-
-    .hero-portrait img {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 4 / 5;
-      object-position: center;
-      border-radius: var(--border-radius-md);
-    }
-
-    .hero-portrait figcaption {
-      display: block;
-      margin-top: 0.6rem;
-    }
-
-    .portrait-name {
-      font-size: 0.8125rem;
-      font-weight: 400;
-      color: var(--color-text-muted);
-    }
-
-    .portrait-name::after {
-      content: ' · ';
-    }
-  }
-
-  /* Deck under the headline. */
-  .hero-sub {
-    max-width: 36rem;
-    margin-bottom: 0.75rem;
+    line-height: 1.65;
     color: var(--color-text-secondary);
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
-    line-height: 1.45;
   }
 
-  /* ---------- Sections ---------- */
-  .about-section,
-  .selected-projects,
-  .stack-section,
-  .certifications-section,
-  .recent-writing,
-  .activity-section {
-    padding-top: clamp(2rem, 5vw, 3rem);
-  }
-
-  .about-grid {
-    display: grid;
-    gap: 2rem;
-  }
-
-  .about-copy {
-    max-width: 42rem;
-  }
-
-  .about-copy h2 {
-    max-width: 22ch;
-    margin: 0 0 1rem;
-    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-  }
-
-  .about-copy > p:not(.about-exploring) {
-    max-width: 40rem;
-    margin: 0 0 1rem;
-    color: var(--color-text-secondary);
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
-    line-height: 1.6;
-  }
-
-  .about-exploring {
-    margin-top: 1.25rem;
-    padding-top: 0.875rem;
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
-  .about-exploring span {
-    margin-right: 0.5rem;
-    color: var(--color-text);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .project-home-list {
-    max-width: 100%;
-  }
-
-  /* Tools grouped as small ruled columns. */
-  .stack-groups {
-    display: grid;
-    gap: 0 2rem;
-  }
-
-  .stack-group {
-    padding: 0.75rem 0 1rem;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .stack-group-title {
-    margin: 0 0 0.375rem;
-    color: var(--color-text);
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  .stack-values {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    line-height: 1.75;
-  }
-
-  .stack-value {
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
-  }
-
-  .stack-separator {
-    padding-inline: 0.4rem;
-    color: var(--color-text-muted);
-  }
-
-  /* Certifications table. */
-  .certification-subtitle {
-    max-width: 36rem;
-    margin: -0.75rem 0 1.25rem;
-    color: var(--color-text-secondary);
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    line-height: 1.45;
-  }
-
-  .certifications-table-header,
-  .certification-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
-    column-gap: 1.25rem;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .certifications-table-header {
-    padding: 0 0 0.5rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .certification-item {
-    min-height: 3.5rem;
-    padding: 0.625rem 0;
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text);
-    text-decoration: none;
-  }
-
-  .certifications-table > .certification-item:last-child,
-  .certification-category-table > .certification-item:last-child {
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .certification-item:hover .certification-name {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-
-  .certification-name {
-    display: -webkit-box;
-    grid-column: 1;
-    overflow: hidden;
-    color: var(--color-text);
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.3;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  .certification-issuer {
-    grid-column: 2;
-    overflow: hidden;
-    color: var(--color-text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    line-height: 1.4;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .certification-action {
-    display: inline-flex;
-    grid-column: 3;
-    align-items: center;
-    gap: 0.625rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-
-  .certification-link {
-    color: var(--color-text);
-    font-weight: 600;
-  }
-
-  .certifications-more {
-    margin-top: 0.5rem;
-  }
-
-  .certifications-toggle {
-    min-height: 2.75rem;
-    padding: 0.5rem 0;
-    border: 0;
-    background: transparent;
-    color: var(--color-text);
-    cursor: pointer;
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  .certifications-toggle:hover [data-certifications-label] {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .certifications-toggle:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
-    border-radius: var(--border-radius-sm);
-  }
-
-  .certifications-toggle [data-certifications-icon] {
-    display: inline-block;
-    margin-left: 0.2rem;
-  }
-
-  .certifications-list {
-    max-height: 0;
-    margin-top: 0;
-    overflow: hidden;
-    opacity: 0;
-    transition: max-height 0.24s ease, margin-top 0.24s ease, opacity 0.18s ease;
-  }
-
-  .certifications-list.is-expanded {
-    max-height: 120rem;
-    margin-top: 0.35rem;
-    opacity: 1;
-  }
-
-  .certification-category {
-    margin-top: 1.25rem;
-  }
-
-  .certification-category h3 {
-    margin: 0 0 0.375rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  .certification-category-table {
-    display: grid;
-  }
-
-  /* Recent writing: stacked on phones, a three-column row with column rules on wide screens. */
-  .writing-grid {
-    display: grid;
-  }
-
-  .writing-item {
-    display: block;
-    padding: 1rem 0 1.125rem;
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text);
-    text-decoration: none;
-  }
-
-  .writing-item:first-child {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .writing-item:hover {
-    color: var(--color-text);
-  }
-
-  .writing-item:hover .writing-title {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-
-  .writing-date {
-    display: block;
-    margin-bottom: 0.375rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  .writing-title {
-    margin: 0 0 0.5rem;
-    color: var(--color-text);
-    font-size: 1.25rem;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-  }
-
-  .writing-description {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    color: var(--color-text-secondary);
-    font-family: var(--font-serif);
-    font-size: 1rem;
-    line-height: 1.45;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-
-  /* GitHub activity. */
-  .activity-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    min-height: 2.75rem;
-    color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    font-weight: 500;
-  }
-
-  .activity-link:hover {
-    color: var(--color-text);
-  }
-
-  .activity-heatmap {
-    display: block;
-    max-width: 760px;
-    overflow: hidden;
-    padding: 0.35rem 0;
-  }
-
-  .activity-heatmap img {
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: 5rem;
-    object-fit: contain;
-    object-position: left center;
-  }
-
-  /* Closing call to action. */
-  .cta {
-    padding-top: clamp(2rem, 5vw, 3rem);
-  }
-
-  .cta h2 {
-    margin: 0 0 0.75rem;
-    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-  }
-
-  .cta > p {
-    max-width: 36rem;
-    margin-bottom: 1.5rem;
-    color: var(--color-text-secondary);
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
-    line-height: 1.45;
-  }
-
-  @media (min-width: 600px) {
-    .stack-groups {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 900px) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr) 18rem;
-      gap: clamp(2.5rem, 6vw, 5rem);
-      align-items: center;
-    }
-
-    .stack-groups {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .writing-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .writing-item,
-    .writing-item:first-child {
-      padding: 0 1.5rem 0.5rem;
-      border-top: 0;
-      border-left: 1px solid var(--color-border);
-    }
-
-    .writing-item:first-child {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .writing-item:last-child {
-      padding-right: 0;
-    }
-  }
-
-  @media (max-width: 599px) {
-    .hero-sub,
-    .cta > p,
-    .about-copy > p:not(.about-exploring) {
-      font-size: 1.0625rem;
-    }
-
-    .certifications-table-header {
-      display: none;
-    }
-
-    .certification-item {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: auto auto;
-      row-gap: 0.25rem;
-      padding: 0.75rem 0;
-    }
-
-    .certification-name {
-      grid-column: 1 / -1;
-      font-size: 1rem;
-    }
-
-    .certification-issuer {
-      grid-column: 1;
-      font-size: 0.8125rem;
-    }
-
-    .certification-action {
-      grid-column: 2;
-      font-size: 0.8125rem;
-    }
-  }
-
-  /* ---------- Front-page extras: now-building row, numbers ---------- */
-
-  /* Currently building: image on top on phones, beside the text on wider screens. */
-  .now-building {
-    display: grid;
-    gap: 1rem;
-    margin-top: clamp(1.5rem, 4vw, 2.5rem);
-    padding: 1.5rem 0;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .now-media {
-    display: block;
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-md);
-  }
-
-  .now-media img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1200 / 630;
-    object-fit: cover;
-  }
-
-  .now-body {
-    display: grid;
-    gap: 0.4rem;
-    align-content: center;
-    min-width: 0;
-  }
-
-  .now-label {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-
-  .now-title a {
-    color: var(--color-text);
-    text-decoration: none;
-  }
-
-  .now-title a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-
-  .now-links {
+  .hero-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.25rem;
-  }
-
-  .now-links a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    min-height: 2.75rem;
-    color: var(--color-text);
-    font-family: var(--font-sans);
+    gap: 0.25rem 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
     font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
   }
 
-  .now-links a:hover {
+  .hero-links li {
+    margin: 0;
+  }
+
+  .hero-links a,
+  .notes-nudge a,
+  .contact-line a {
+    color: var(--color-text);
     text-decoration: underline;
+    text-decoration-color: var(--color-rule);
     text-underline-offset: 3px;
   }
 
-  .now-title {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 5vw, 1.875rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
+  .hero-links a:hover,
+  .notes-nudge a:hover,
+  .contact-line a:hover {
+    text-decoration-color: var(--color-text);
   }
 
-  .now-description {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-family: var(--font-serif);
-    font-size: 1rem;
-    line-height: 1.45;
+  .section {
+    margin-top: 3.25rem;
   }
 
-  .numbers {
-    padding-top: clamp(2rem, 5vw, 3rem);
-  }
-
-  .numbers-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+  .timeline,
+  .project-list,
+  .compact-list {
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  .number-cell {
+  .timeline-row {
     display: grid;
     gap: 0.25rem;
-    justify-items: start;
-    margin: 0;
     padding: 0.875rem 0;
     border-bottom: 1px solid var(--color-border);
   }
 
-  .number-value {
-    font-family: var(--font-serif);
-    font-size: clamp(2.25rem, 5vw, 3rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.02em;
+  .timeline-row:last-child {
+    border-bottom: 0;
+  }
+
+  .row-date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .row-body {
+    min-width: 0;
+  }
+
+  .row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .row-title {
+    margin: 0 0 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.45;
     color: var(--color-text);
   }
 
-  .number-label {
-    font-family: var(--font-sans);
+  .row-title a {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-underline-offset: 3px;
+  }
+
+  .row-title a:hover {
+    text-decoration-color: var(--color-text);
+  }
+
+  .row-ext {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .row-ext:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule);
+    text-underline-offset: 3px;
+  }
+
+  .row-desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+  }
+
+  .project-row {
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .project-row:first-child { padding-top: 0.5rem; }
+  .project-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  .project-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .project-domain,
+  .experience-organization {
+    margin: 0 0 0.5rem;
     font-size: 0.8125rem;
-    line-height: 1.35;
     color: var(--color-text-muted);
   }
 
-  @media (min-width: 600px) {
-    .numbers-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .number-cell {
-      padding: 1rem 1.25rem;
-      border-bottom: none;
-      border-left: 1px solid var(--color-border);
-    }
-
-    .number-cell:first-child {
-      padding-left: 0;
-      border-left: none;
-    }
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
   }
 
-  @media (min-width: 768px) {
-    .now-building.has-media {
-      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-      gap: 2rem;
-      align-items: center;
+  .project-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+  }
+
+  .project-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .experience-row { padding: 1.25rem 0; }
+  .experience-row:first-child { padding-top: 0.5rem; }
+  .experience-row .row-title { font-weight: 600; }
+
+  .notes-nudge {
+    margin: 0.875rem 0 0;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  .compact-list li {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.5rem 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .compact-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .compact-list strong {
+    font-weight: 500;
+    color: var(--color-text);
+  }
+
+  .contact-line {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--color-text-secondary);
+  }
+
+  @media (min-width: 640px) {
+    .home {
+      padding: 2.5rem 1.25rem 5.5rem;
+    }
+
+    .timeline-row,
+    .compact-list li {
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: baseline;
     }
   }
 </style>

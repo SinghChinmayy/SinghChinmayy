@@ -1,65 +1,95 @@
 ---
 title: Sticky
-role: Co-founder
+role: Co-founder & Developer
 year: 2026
+duration: Nov 2026 – Present
 teamSize: 2
 outcomeSummary: >-
-  A desktop companion that acts out explanations: ask about text, a PDF, code, a
-  web page or a circled part of your screen, and a stickman answers beside you or
-  teaches it on an animated whiteboard. An early-stage startup I co-founded.
+  Desktop learning companion (Electron) that reads selected text, PDFs, or a
+  circled screen region and has an animated stickman act out short visual
+  explanations using your own Claude Code or Codex CLI.
 overview: >-
-  Sticky is a stickman that lives on your desktop. Select text, drop in a file or
-  URL, open a PDF in its reader, or circle part of the screen, and ask a
-  question. Short questions get a short answer next to the character; bigger ones
-  become a lesson on a whiteboard, with animated objects, pause, replay and
-  follow-up questions. It remembers what you already know and adjusts the depth.
+  Sticky lives on your desktop as a lightweight overlay. Select text via macOS
+  Accessibility APIs, drop in a PDF, or circle part of the screen and ask a
+  question. Short questions get an answer beside the character; deeper ones
+  stream onto an animated whiteboard with pause, replay, follow-up detours, and
+  a per-subject memory that adapts explanation depth.
 problem: >-
-  Explanations usually arrive as walls of text in a separate window. Sticky
-  explains things where you are already reading, and shows them instead of only
-  telling them.
+  Explanations usually happen in a separate chat window as walls of text.
+  Sticky keeps explanations next to what you are already reading and breaks
+  concepts into short visual steps instead of static prose.
 constraints:
-  - >-
-    AI requests run through the user's own installed Claude Code or Codex CLI,
-    not a hosted backend
-  - Optional speech runs locally, so voice works without sending audio anywhere
+  - Runs AI prompts through the user's local Claude Code or Codex CLI rather than a hosted backend
+  - Optional voice output runs locally (Kokoro TTS) with no audio leaving the machine
+  - Built in Electron across macOS and Linux
 approach: >-
-  An Electron app with a live canvas engine: the AI returns a stream of short
-  action lines, which a step queue plays as stickman moves, whiteboard objects,
-  notes and pictures. Lessons are cached locally so they can be replayed without
-  a new AI call.
+  Built an Electron app with a procedural canvas animation engine. The AI
+  streams short action lines into a step queue that drives stickman movement,
+  whiteboard drawings, and text callouts. Built the macOS Accessibility
+  selection reader, PDF reader with in-lesson Q&A, per-domain learner memory,
+  provider switching, and scripted end-to-end UI tests for the overlay.
 keyDecisions:
-  - decision: Generate lessons as action lines, not finished video or images
+  - decision: Stream lessons as short action lines instead of generating video
     reasoning: >-
-      Lines stream in and start playing quickly, can be replayed from cache, and
-      let the app pause a lesson for a follow-up question and resume it.
+      Action lines start playing within seconds, cache cleanly for offline
+      replay, and let the user interrupt mid-lesson for a follow-up question.
+    alternatives:
+      - Pre-rendered video generation (slow, impossible to interrupt mid-step)
 techStack:
   - Electron
   - JavaScript
   - Canvas
+  - PDF.js
   - Claude Code CLI
   - Codex CLI
-  - Kokoro (local text to speech)
-  - PDF.js
+  - Kokoro TTS
 impact:
   qualitative: >-
-    A working development build used on macOS and Ubuntu. It is not a packaged
-    release yet, and the source is private.
+    Active development build used on macOS and Ubuntu. Over 50 commits covering
+    macOS overlay integration, PDF reader Q&A, learner memory, and scripted UI
+    tests.
 limitations:
-  - Not yet a packaged or signed release
-  - Platform testing is incomplete, and the source is private
+  - Not yet distributed as a signed, notarized installer
+  - Source repository is private
 learnings:
   - >-
-    Streaming small, replayable steps makes AI output feel fast and easy to
-    interrupt
-featured: false
+    Streaming small, interruptible action lines makes AI output feel responsive
+    without needing a custom model server
+featured: true
 status: ongoing
 current: true
-nowBuilding: >-
-  A desktop stickman that explains what you are reading, right where you are
-  reading it, and acts bigger ideas out on an animated whiteboard.
-order: 0.4
+order: 5
+domain: apps-ai
+showBodyFirst: true
 links:
   - label: Website
     url: https://sticky.chinmaysingh.me
 relatedProjects: []
 ---
+import { Image } from 'astro:assets';
+import askShot from './_assets/sticky/ask.png';
+import circleShot from './_assets/sticky/circle.png';
+import whiteboardShot from './_assets/sticky/whiteboard.png';
+
+## Overall Architecture
+
+Sticky captures context directly from what you are reading—selected text (via macOS Accessibility APIs), a circled screen region, or an open PDF—and streams structured action lines from the user's local **Claude Code** or **Codex CLI** into a procedural Canvas animation queue:
+
+![Sticky architecture: Context from macOS Accessibility text selection, screen circle overlay, or PDF.js reader feeds local Claude Code or Codex CLI, streaming action lines into a cached step queue rendered on a procedural stickman whiteboard with optional local Kokoro TTS.](./_assets/sticky/architecture.svg)
+
+## App Screens
+
+<div class="screenshot-grid">
+  <figure>
+    <Image src={askShot} alt="Sticky ask overlay with selected text context and Quick/Whiteboard answer modes" />
+    <figcaption>Ask with selected context</figcaption>
+  </figure>
+  <figure>
+    <Image src={circleShot} alt="Circling a sentence on screen while the stickman character answers beside the reading material" />
+    <figcaption>Circle anywhere on screen</figcaption>
+  </figure>
+  <figure>
+    <Image src={whiteboardShot} alt="Sticky animated whiteboard playing a step-by-step DNS diagram with pause and speed controls" />
+    <figcaption>Animated whiteboard lesson</figcaption>
+  </figure>
+</div>

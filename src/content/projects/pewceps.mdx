@@ -1,0 +1,111 @@
+---
+title: Pewceps
+role: Solo Developer
+year: 2026
+duration: Dec 2026 – Present
+teamSize: 1
+outcomeSummary: >-
+  Offline-first Kotlin/Jetpack Compose Android health capture client paired
+  with a self-hosted Node/Fastify + PostgreSQL 17 (TimescaleDB + pgvector)
+  sync server—built to correlate daily training, body metrics, skincare, and
+  sleep against measured outcomes.
+overview: >-
+  Pewceps combines a native Android capture app (Kotlin, Jetpack Compose, Room,
+  multi-module Gradle) with a self-hosted synchronization and analytics backend
+  (Node 24, Fastify, PostgreSQL 17 with TimescaleDB and pgvector). The Android
+  client records body measurements with derived stats (Navy body fat %, BMI,
+  BMR, waist-to-height), workouts, progress photos, skincare routines, meds,
+  and check-ins offline first, while the server handles idempotent multi-device
+  sync, Health Connect ingestion, and atomic photo storage.
+problem: >-
+  Body measurements, workouts, Health Connect telemetry, skincare logs, and
+  progress photos usually live in disconnected apps. Without one normalized
+  timeline, it is hard to see how daily habits relate to physical outcomes.
+constraints:
+  - Offline-first Room persistence on Android with UUIDv7 monotonic IDs
+  - Modular Gradle boundaries so `:feature:*` modules never depend on each other
+  - Self-hosted sync server with idempotent batching (`Idempotency-Key`) and atomic photo writes
+  - Private repository; Android APKs signed locally and shipped via GitHub Releases + Obtainium
+approach: >-
+  Split the Android app into `:app`, `:core:*`, and isolated `:feature:*`
+  modules backed by Room, and built a dedicated Node 24 + Fastify + PostgreSQL
+  17 server (with TimescaleDB hypertables for append-only Health Connect samples
+  and pgvector for future correlation/RAG embeddings). Media uploads stage via
+  `fsync` + atomic `rename` with SHA-256 verification.
+keyDecisions:
+  - decision: Native Kotlin/Jetpack Compose over cross-platform Flutter
+    reasoning: >-
+      Health Connect integration, camera/photo workflows, and local Room
+      persistence fit cleanly in native Android without platform-channel glue.
+    alternatives:
+      - Continuing the earlier Flutter prototype (Vitae)
+  - decision: PostgreSQL 17 with TimescaleDB + pgvector + four explicit schemas
+    reasoning: >-
+      Separating `ops`, `raw` (append-only Timescale hypertables), `sync`
+      (advisory-locked LWW collection sequence), and `analytics` (read-only
+      views for correlation) keeps raw telemetry immutable while supporting
+      multi-device sync.
+    alternatives:
+      - Single SQLite file on the server (retired once multi-device sync and time-series rollups grew)
+  - decision: Advisory-locked `seq` cursors and idempotent batches
+    reasoning: >-
+      Using `Idempotency-Key` in `ops.sync_batches` and monotonic server `seq`
+      cursors per collection lets phones retry safely on flaky mobile networks.
+techStack:
+  - Kotlin
+  - Jetpack Compose
+  - Room
+  - Node 24
+  - Fastify
+  - PostgreSQL 17
+  - TimescaleDB
+  - pgvector
+  - Docker Compose
+impact:
+  metrics:
+    - label: Android Client
+      value: Multi-module Kotlin + Compose app shipped via signed Obtainium releases
+    - label: Postgres Schemas
+      value: 4 schemas (ops, raw, sync, analytics) with TimescaleDB + pgvector
+    - label: Server UI
+      value: Live /live SSE sync feed, /data browser, and /photos milestone viewer
+  qualitative: >-
+    Both the offline-first Android client and the self-hosted Fastify +
+    PostgreSQL sync server are built and running; LLM correlation analysis
+    over `analytics` views and `pgvector` embeddings is next.
+limitations:
+  - AI correlation engine over `analytics.ai_memories` is planned, not shipped
+  - Private repository; no public hosted demo
+learnings:
+  - >-
+    Using monotonic UUIDv7 keys on the client and advisory-locked sequence
+    numbers on the server eliminates ordering ambiguity during offline sync.
+  - >-
+    Staging binary uploads to `.tmp` with `fsync` before atomic `rename` avoids
+    half-written progress photos when mobile connections drop mid-upload.
+featured: true
+status: ongoing
+order: 4
+domain: apps-ai
+showBodyFirst: true
+relatedProjects:
+  - kidney-care
+---
+
+> Private repository—architecture and schema details reflect the current Android client and Node/PostgreSQL sync server.
+
+## Overall Architecture
+
+The native Android client writes offline-first to **Room (SQLite)** and syncs over HTTP with the self-hosted **Fastify + PostgreSQL 17** server via QR-paired tokens or Tailscale identity auth:
+
+![Pewceps architecture: Native Android app (Kotlin, Jetpack Compose, Room with UUIDv7) syncs via idempotent batches and sequence cursors with a self-hosted Node 24 Fastify server backed by PostgreSQL 17 (TimescaleDB + pgvector) and atomic fsync disk media storage.](./_assets/pewceps/architecture.svg)
+
+## PostgreSQL Schema Design
+
+The backend separates operational state, append-only raw telemetry, LWW phone sync documents, and read-only analytics views across four Postgres schemas:
+
+![Pewceps PostgreSQL schema: ops (kv, devices, sync_batches, media_blobs), sync (advisory-locked docs), raw (TimescaleDB compressed hc_samples hypertable, sleep/exercise sessions, Hevy workout versions), and analytics (daily metric rollups, unified views, pgvector ai_memories).](./_assets/pewceps/database-schema.svg)
+
+- **Idempotent sync (`ops` + `sync`):** `PUT /sync/docs/:collection` runs transactionally with advisory-locked `seq` cursors, while `PUT /sync/health` keys batches by `Idempotency-Key` so retries never duplicate Health Connect rows.
+- **Time-series + embeddings (`raw` + `analytics`):** High-frequency Health Connect samples land in compressed **TimescaleDB** hypertables (`raw.hc_samples`), and `analytics` exposes read-only unified views (`analytics_ro` role) alongside `pgvector` `ai_memories`.
+- **Atomic media pipeline:** `PUT /sync/photos/:id/blob` verifies `X-Content-Sha256`, writes to `staging/*.tmp`, calls `fsync`, and atomically renames into `blobs/<domain>/<YYYY>/<MM>/`.

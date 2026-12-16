@@ -185,7 +185,9 @@ limitations:
     can clash with other gesture apps
 featured: true
 status: completed
-order: 0.25
+order: 6
+domain: infra-tools
+showBodyFirst: true
 repo: https://github.com/SinghChinmayy/Muse
 links:
   - label: Landing page
@@ -193,14 +195,18 @@ links:
 relatedProjects: []
 ---
 
-Muse is a small, open source macOS utility. It depends on Apple's private
-MultitouchSupport framework, so a future macOS update could break it, and it is
-built and installed from source rather than shipped as a signed download.
+> Small open-source macOS utility relying on Apple's private `MultitouchSupport` framework—locally built and ad-hoc signed, with 79 unit tests and 100% line coverage of `MuseCore`.
 
-## Screenshots
+## Overall Architecture
+
+All gesture and device-attribution rules live in `MuseCore` as pure testable Swift; the app target only hooks raw multitouch frames, filters HID events in a `CGEventTap`, and renders the menu bar + Settings UI:
+
+![Muse architecture: Magic Mouse raw frames via private MultitouchSupport feed MuseCore (TouchSession, ScrollGate, TapDetector with 79 unit tests), which controls CGEventTap filtering (dropping 1-finger Magic Mouse scrolls while leaving trackpads untouched) and synthetic pointer/drag events alongside AppKit menu bar and SwiftUI settings.](./_assets/muse/architecture.svg)
+
+## App Screens
 
 ![Two screenshots of Muse. Left, the menu bar menu: Magic Mouse Connected status, Enabled, Settings, Launch at Login, Hide Menu Bar Icon and Quit Muse. Right, the Settings window with toggles and sliders for one-finger cursor movement, speed, acceleration, deadzone, inverted axes, the optical mouse sensor, and tap to click.](./_assets/muse/showcase.png)
-*Left: the menu bar menu, with connection status, pause and resume, Launch at Login, and the option to hide the icon. Right: the Settings window, which applies changes while you drag so the mouse can be tuned as you try it.*
+*Left: menu bar status and controls. Right: SwiftUI Settings window applying slider changes live while dragging.*
 
 ## What's Built
 

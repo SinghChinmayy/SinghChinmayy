@@ -1,28 +1,4 @@
 ---
-/**
- * Blog Index Page with Pagination
- *
- * Lists all published articles (excluding drafts) with pagination support. Displays
- * compact editorial entries with title, description, publish date, and topics. Uses a rest parameter
- * route to handle both the first page (/blogs) and subsequent pages (/blogs/2, etc.).
- *
- * Features:
- * - Filters out draft articles (only shows published content)
- * - Sorts by publish date (descending - newest first)
- * - Pagination with 5 articles per page
- * - Dynamic page statistics showing current range
- * - SEO optimization per page
- * - Empty state handling
- *
- * Routes:
- * - /blogs (page 1)
- * - /blogs/2 (page 2)
- * - /blogs/3 (page 3)
- * - etc.
- *
- * @page
- */
-
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SEO from "../../components/SEO.astro";
 import Pagination from "../../components/Pagination.astro";
@@ -32,38 +8,21 @@ import { pagesConfig } from "../../pages.config";
 import { getReadingTime } from "../../utils/readingTime";
 import type { GetStaticPaths } from "astro";
 
-/**
- * Generates static paths for all paginated pages
- *
- * Queries published articles (draft: false), sorts by date, and creates
- * pagination paths. Page 1 uses undefined param to match /blogs route,
- * while subsequent pages use numeric params (/blogs/2, /blogs/3, etc.).
- *
- * @returns Array of path objects with params and props for each page
- */
 export const getStaticPaths: GetStaticPaths = async () => {
-  const postsPerPage = 5;
-
-  const allArticles = await getCollection("writing", ({ data }) => {
-    return data.draft === false;
-  });
-
-  // Sort by publishDate (descending - most recent first)
-  const sortedArticles = allArticles.sort((a, b) => {
-    return b.data.publishDate.getTime() - a.data.publishDate.getTime();
-  });
-
-  const totalPages = Math.ceil(sortedArticles.length / postsPerPage);
+  const postsPerPage = 10;
+  const allArticles = await getCollection("writing", ({ data }) => data.draft === false);
+  const sortedArticles = allArticles.sort(
+    (a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime(),
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedArticles.length / postsPerPage));
 
   return Array.from({ length: totalPages }, (_, i) => {
     const page = i + 1;
     const start = i * postsPerPage;
-    const end = start + postsPerPage;
-
     return {
       params: { page: page === 1 ? undefined : String(page) },
       props: {
-        articles: sortedArticles.slice(start, end),
+        articles: sortedArticles.slice(start, start + postsPerPage),
         currentPage: page,
         totalPages,
         totalArticles: sortedArticles.length,
@@ -73,44 +32,18 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 interface Props {
-  /** Articles for the current page */
   articles: Awaited<ReturnType<typeof getCollection<"writing">>>;
-
-  /** Current page number (1-indexed) */
   currentPage: number;
-
-  /** Total number of pages */
   totalPages: number;
-
-  /** Total count of all published articles */
   totalArticles: number;
 }
 
 const { articles, currentPage, totalPages, totalArticles } = Astro.props;
 
-/**
- * Generates page title based on current page number
- *
- * Page 1 shows the main title, subsequent pages include page number.
- */
 const pageTitle =
   currentPage === 1
     ? pagesConfig.writing.title
     : `${pagesConfig.writing.title} - Page ${currentPage}`;
-
-const conciseTopics: Record<string, string[]> = {
-  "offline-first-local-persistence-flutter-kidney-care": [
-    "Flutter",
-    "Offline-first",
-    "SQLite",
-  ],
-  "monolith-or-microservices-choosing-the-right-architecture-for-scale": [
-    "Architecture",
-    "Microservices",
-    "Scaling",
-  ],
-  "search-engine-stage-1": ["Python", "Search", "Inverted index"],
-};
 ---
 
 <BaseLayout>
@@ -121,40 +54,36 @@ const conciseTopics: Record<string, string[]> = {
     type="website"
   />
 
-  <div class="page-container section-front">
-    <header class="page-header section-front__header">
+  <div class="page-container">
+    <header class="page-header">
       <h1 class="page-title">{pagesConfig.writing.heading}</h1>
-      <p class="page-intro">
-        {pagesConfig.writing.intro}
-      </p>
+      <p class="page-intro">{pagesConfig.writing.intro}</p>
     </header>
 
     <section aria-labelledby="article-index-label">
       <h2 class="section-label" id="article-index-label">
-        <span>Latest</span>
+        <span>Articles</span>
         <span class="section-label__count">
-          {String(totalArticles).padStart(2, "0")} articles{totalPages > 1 && ` · Page ${currentPage} of ${totalPages}`}
+          {totalArticles} posts{totalPages > 1 && ` · page ${currentPage} of ${totalPages}`}
         </span>
       </h2>
 
-      {
-        articles.length > 0 ? (
-          <div class="section-front__list">
-            {articles.map((article) => (
-              <ArticleIndexItem
-                title={article.data.title}
-                slug={article.id}
-                summary={article.data.description}
-                publishDate={article.data.publishDate}
-                topics={conciseTopics[article.id] ?? article.data.tags?.slice(0, 3)}
-                readingTime={getReadingTime(article.body ?? "")}
-              />
-            ))}
-          </div>
-        ) : (
-          <p class="empty-state">No articles published yet.</p>
-        )
-      }
+      {articles.length > 0 ? (
+        <div>
+          {articles.map((article) => (
+            <ArticleIndexItem
+              title={article.data.title}
+              slug={article.id}
+              summary={article.data.description}
+              publishDate={article.data.publishDate}
+              topics={article.data.tags?.slice(0, 3)}
+              readingTime={getReadingTime(article.body ?? "")}
+            />
+          ))}
+        </div>
+      ) : (
+        <p class="empty-state">No articles published yet.</p>
+      )}
     </section>
 
     <Pagination
@@ -164,20 +93,3 @@ const conciseTopics: Record<string, string[]> = {
     />
   </div>
 </BaseLayout>
-
-<style>
-  .section-front__header {
-    max-width: 44rem;
-    margin-bottom: 2.5rem;
-  }
-
-  .section-front__header .page-intro {
-    margin-bottom: 0;
-  }
-
-  @media (min-width: 768px) {
-    .section-front__header {
-      margin-bottom: 3rem;
-    }
-  }
-</style>

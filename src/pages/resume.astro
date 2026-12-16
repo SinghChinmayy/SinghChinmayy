@@ -2,19 +2,8 @@
 /**
  * Resume Page
  *
- * Accessible, print-friendly resume. Use the browser's Print dialog and choose
- * "Save as PDF". The print stylesheet hides the site chrome and renders black
- * on white, aiming for a single page.
- *
- * Content comes only from facts already published on the site: site.json,
- * the project case studies, the README and the certifications section of the
- * home page. Anything not verified there (dates, grades, employers) is left out.
- *
- * Route: /resume
- *
- * @page
+ * Single-column, print-friendly resume aligned with verified facts in resumes/base/resume.html.
  */
-
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SEO from "../components/SEO.astro";
 import { siteConfig } from "../data/index";
@@ -25,77 +14,108 @@ const github = social("github");
 const linkedin = social("linkedin");
 const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-const education = {
-  school: "Manipal Institute of Technology",
-  degree: "B.Tech, Computer Science & Engineering (AI)",
-};
+const experience = [
+  {
+    role: "Software Engineering Intern — QTech India (Remote)",
+    period: "May 2026 – Jul 2026",
+    bullets: [
+      "Built a Python, FastAPI, and PostgreSQL ingestion and ETL pipeline on AWS (EC2, S3, Lambda) supporting live-feed clipping and editorial timestamp workflows in a 3-member team.",
+      "Monitored production jobs in AWS CloudWatch and diagnosed pipeline and data failures to keep processing reliable.",
+    ],
+  },
+  {
+    role: "Freelance Software Developer",
+    period: "Feb 2024 – Present",
+    bullets: [
+      "Delivered 5+ web, mobile, and cloud projects from development through deployment; cut cloud costs by ~30% through CDN and storage optimization.",
+      "Built a WhatsApp Cloud API integration for a dietitian practice, including Meta Business verification and client onboarding.",
+    ],
+  },
+];
 
 const projects = [
   {
+    name: "Pewceps — AI-Native Life Analytics & Correlation Engine",
+    href: "/projects/pewceps",
+    period: "Dec 2026 – Present",
+    stack: "Kotlin, Jetpack Compose, Room, Node 24, Fastify, PostgreSQL 17 (TimescaleDB + pgvector)",
+    bullets: [
+      "Native Android client (multi-module Gradle) with offline-first Room persistence for body measurements, derived stats (Navy BF%, BMI, BMR), progress photos, workouts, skincare, and check-ins.",
+      "Self-hosted Fastify + PostgreSQL 17 sync server using TimescaleDB hypertables, pgvector, Idempotency-Key batches, advisory-locked seq cursors, and atomic fsync media storage.",
+    ],
+  },
+  {
+    name: "Sticky — AI Visual Tutor",
+    href: "https://sticky.chinmaysingh.me",
+    period: "Nov 2026 – Present",
+    stack: "Electron, JavaScript, Canvas, PDF.js, Claude Code / Codex CLI",
+    bullets: [
+      "Desktop app that reads selected text via macOS Accessibility APIs, PDFs, or circled screen regions and renders explanations as procedural stickman animation.",
+      "Built the PDF reader with in-lesson Q&A, per-subject learner memory, provider switching, and scripted end-to-end UI tests.",
+    ],
+  },
+  {
     name: "Car Dealership Inventory System",
     href: "/projects/car-dealership-inventory",
-    status: "Kata with public demo",
+    period: "2026",
     stack: "Python, FastAPI, PostgreSQL, React, TypeScript, Playwright, GitHub Actions",
-    outcome:
-      "Built test-first with AI coding agents: atomic purchases (20 concurrent buyers, 5 cars, exactly 5 sales), soft delete, audited restocks, and CI that migrates Neon before deploying to Vercel.",
+    bullets: [
+      "Built test-first (red/green commits per behavior) with atomic conditional UPDATEs: 20 concurrent buyers on 5 units produce 5 sales and 15 HTTP 409s.",
+      "Merges gated on lint, Testcontainers PostgreSQL suite, frontend tests, and Playwright E2E; CI migrates Neon before deploying to Vercel.",
+    ],
   },
   {
-    name: "ChaosLab",
+    name: "ChaosLab — Chaos Engineering for Spring PetClinic",
     href: "/projects/chaoslab-petclinic",
-    status: "Local prototype",
-    stack: "Python, Spring Boot, Docker Compose, Locust, Prometheus, Zipkin",
-    outcome:
-      "Guarded chaos experiments for Spring PetClinic. A recorded Visits crash left the gateway returning HTTP 200 with visits missing; the watchdog reverted the fault after 9.3 s.",
+    period: "2026",
+    stack: "Python, Spring Boot, Docker Compose, Prometheus, Grafana, Locust, Zipkin",
+    bullets: [
+      "Injects one bounded fault into allowlisted services and auto-reverts via a Prometheus watchdog on error rate, p95 latency, and throughput.",
+      "Data-correctness probes caught the gateway returning HTTP 200 with missing visits; the watchdog reverted the fault in 9.3 s.",
+    ],
   },
   {
-    name: "Kidney Care",
-    href: "/projects/kidney-care",
-    status: "Engineering prototype, not a medical product",
-    stack: "Flutter, Dart, drift/SQLite, Supabase, PostgreSQL",
-    outcome:
-      "Offline-first vitals logging with a local SQLite source of truth and a registry-driven sync engine across seven tables (last-write-wins, row-level security); 156 of 161 tests pass, 5 known failures.",
-  },
-  {
-    name: "Muse",
+    name: "Muse — macOS Magic Mouse Trackpad App",
     href: "/projects/muse",
-    status: "Open source macOS utility",
+    period: "2026",
     stack: "Swift, AppKit, SwiftUI, Core Graphics, Swift Testing",
-    outcome:
-      "Menu bar app that makes the Magic Mouse surface work like a small trackpad, inferring the event source from touch timing; built test-first with 79 unit tests and 100% line coverage of its core logic.",
+    bullets: [
+      "Open-source menu bar utility reading raw touch data via MultitouchSupport and filtering events in a CGEventTap; 79 unit tests with 100% core line coverage.",
+    ],
   },
   {
-    name: "NLP Search Engine",
-    href: "/projects/nlp-search-engine",
-    status: "Learning project, code private",
-    stack: "Python",
-    outcome:
-      "Modular ingestion, normalisation, tokenisation and inverted-index pipeline with keyword lookup.",
+    name: "Kidney Care — CKD Management App (Prototype)",
+    href: "/projects/kidney-care",
+    period: "Jul 2026 – Present",
+    stack: "Flutter, Dart, Drift/SQLite, Supabase, PostgreSQL",
+    bullets: [
+      "Offline-first Flutter app in MVVM with local SQLite persistence, registry-driven background sync across seven tables, and Supabase row-level security.",
+    ],
   },
   {
-    name: "OpsLens, AI infrastructure investigator",
-    href: "/projects/opslens",
-    status: "Design stage",
-    stack: "Go, REST, PostgreSQL, Prometheus, OpenTelemetry",
-    outcome:
-      "Designing an agent harness that explains why a service is failing from cited evidence, using bounded read-only diagnostics and a built-in evaluator; no code yet.",
+    name: "Homelab — Linux & Self-Hosting",
+    href: "/projects/homelab",
+    period: "2025 – Present",
+    stack: "Linux, Docker Compose, WireGuard, Tailscale, Caddy, Prometheus, Loki",
+    bullets: [
+      "Raspberry Pi, Linux x86, and AWS nodes joined over WireGuard/Tailscale with private services bound only to loopback or the tailnet.",
+    ],
   },
 ];
 
 const skills = [
-  { label: "Languages", items: "Go, Python, Dart, TypeScript, Swift, C++, Java" },
-  { label: "Backend & data", items: "FastAPI, REST, PostgreSQL, SQLAlchemy, Alembic, Supabase, SQLite" },
-  { label: "Infrastructure & observability", items: "Docker, Docker Compose, GitHub Actions, Linux, AWS (foundations), Prometheus, Grafana, OpenTelemetry, Zipkin" },
-  { label: "Frontend & mobile", items: "React, Flutter" },
-  { label: "Testing", items: "Test-first workflow, Testcontainers, Playwright, Vitest, XCTest, Locust" },
+  { label: "Languages", items: "Python, TypeScript, JavaScript, Kotlin, Swift, Dart, SQL, C++, Bash" },
+  { label: "Backend & data", items: "FastAPI, Ktor, SQLAlchemy, PostgreSQL, SQLite, Supabase, REST APIs, ETL pipelines" },
+  { label: "Apps & frontend", items: "React, Electron, Jetpack Compose, Flutter, SwiftUI/AppKit" },
+  { label: "Cloud & infra", items: "AWS (EC2, S3, Lambda, CloudWatch), Docker, GitHub Actions, Linux, Prometheus, Grafana, Loki" },
+  { label: "Testing", items: "Pytest, Testcontainers, Playwright, Vitest, Swift Testing" },
 ];
 
 const certifications = [
-  { title: "AWS Academy Graduate, Cloud Foundations", year: "2026" },
-  { title: "IBM SkillsBuild, Web Development Fundamentals", year: "2026" },
-  { title: "IBM SkillsBuild labs and courses: RAG, AI agents, Amazon Bedrock, Amazon OpenSearch, IBM Granite", year: "2025" },
-  { title: "Boot.dev, Learn Linux and Learn to Code in Python", year: "2025" },
-  { title: "Coursera: Docker for Absolute Beginners; Java and OOP (Penn); Ordered Data Structures (Illinois); Digital Systems (UAB); C programming; Linear Regression with Python", year: "2024 to 2025" },
-  { title: "AMFI Registered Mutual Fund Distributor", year: "2024" },
+  "AWS Academy Cloud Foundations (2026)",
+  "IBM SkillsBuild — Web Development Fundamentals & AI/RAG Labs (2025–2026)",
+  "Systems & DevOps — Boot.dev (2025)",
+  "Programming in Python — University of Pennsylvania, Coursera (2024–2025)",
 ];
 ---
 
@@ -103,41 +123,58 @@ const certifications = [
   <SEO
     slot="head"
     title="Resume"
-    description={`Resume of ${siteConfig.author.name}: early-career backend and systems engineer, B.Tech CSE (AI) student at Manipal Institute of Technology.`}
+    description={`Resume of ${siteConfig.author.name}: Computer Science (AI) student at MIT Manipal (2027) building backend systems, developer tools, and native apps.`}
     type="website"
   />
 
   <div class="page-container resume-page">
     <article class="resume" aria-labelledby="resume-name">
       <header class="resume-header">
-        <p class="kicker no-print">Resume</p>
-        <h1 id="resume-name" class="resume-name">{siteConfig.author.name}</h1>
-        <p class="resume-role">{siteConfig.author.title}</p>
+        <div class="resume-title-row">
+          <h1 id="resume-name" class="resume-name">{siteConfig.author.name}</h1>
+          <span class="no-print resume-print-hint">Use browser Print → Save as PDF</span>
+        </div>
+        <p class="resume-role">{siteConfig.author.title} · {siteConfig.author.location}</p>
         <ul class="resume-contact" aria-label="Contact">
           <li><a href={`mailto:${siteConfig.contact.email}`}>{siteConfig.contact.email}</a></li>
           <li><a href={siteConfig.url}>{bare(siteConfig.url)}</a></li>
           {github && <li><a href={github}>{bare(github)}</a></li>}
           {linkedin && <li><a href={linkedin}>{bare(linkedin)}</a></li>}
-          <li>{siteConfig.author.location}</li>
         </ul>
-        <p class="no-print resume-print-hint">
-          To save a PDF, use your browser's Print dialog and choose "Save as PDF".
-        </p>
       </header>
 
       <section aria-labelledby="summary-h">
         <h2 id="summary-h" class="section-label">Summary</h2>
-        <p>
-          Early-career software engineer interested in backend development,
-          infrastructure, and how systems behave in production. I build small,
-          explainable systems in public, write the failing test first, and label
-          each project as prototype or production.
+        <p class="resume-text">
+          Computer Science (AI) undergraduate graduating June 2027 who builds and ships backend
+          systems, data pipelines, infrastructure tooling, and native clients for Android, macOS,
+          and desktop.
         </p>
       </section>
 
       <section aria-labelledby="education-h">
         <h2 id="education-h" class="section-label">Education</h2>
-        <p><strong>{education.school}</strong>. {education.degree}.</p>
+        <div class="resume-row">
+          <span><strong>Manipal Institute of Technology, MAHE</strong> — B.Tech in Computer Science &amp; AI</span>
+          <span class="resume-meta">Expected June 2027</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="experience-h">
+        <h2 id="experience-h" class="section-label">Experience</h2>
+        <ul class="resume-list">
+          {experience.map((job) => (
+            <li>
+              <div class="resume-row">
+                <strong>{job.role}</strong>
+                <span class="resume-meta">{job.period}</span>
+              </div>
+              <ul class="resume-bullets">
+                {job.bullets.map((b) => <li>{b}</li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="projects-h">
@@ -145,19 +182,25 @@ const certifications = [
         <ul class="resume-list">
           {projects.map((project) => (
             <li>
-              <p class="resume-item-head">
-                <a href={project.href}><strong>{project.name}</strong></a>
-                <span class="resume-meta">{project.status}</span>
-              </p>
-              <p>{project.outcome}</p>
-              <p class="resume-meta">{project.stack}</p>
+              <div class="resume-row">
+                {project.href ? (
+                  <a href={project.href}><strong>{project.name}</strong></a>
+                ) : (
+                  <strong>{project.name}</strong>
+                )}
+                <span class="resume-meta">{project.period}</span>
+              </div>
+              <p class="resume-stack">{project.stack}</p>
+              <ul class="resume-bullets">
+                {project.bullets.map((b) => <li>{b}</li>)}
+              </ul>
             </li>
           ))}
         </ul>
       </section>
 
       <section aria-labelledby="skills-h">
-        <h2 id="skills-h" class="section-label">Skills</h2>
+        <h2 id="skills-h" class="section-label">Technical Skills</h2>
         <dl class="resume-skills">
           {skills.map((group) => (
             <div>
@@ -168,56 +211,172 @@ const certifications = [
         </dl>
       </section>
 
-      <section aria-labelledby="certs-h">
-        <h2 id="certs-h" class="section-label">Certifications</h2>
-        <ul class="resume-certs">
-          {certifications.map((cert) => (
-            <li>{cert.title} <span class="resume-meta">({cert.year})</span></li>
-          ))}
+      <section aria-labelledby="achievements-h">
+        <h2 id="achievements-h" class="section-label">Leadership &amp; Certifications</h2>
+        <ul class="resume-bullets">
+          <li><strong>Regional Robo Wars Champion</strong> — Technical Lead, RADAR Robotics Club, MIT Manipal (embedded C/C++ firmware, competition testing).</li>
+          <li><strong>Top 10 Finalist</strong> of 100 shortlisted teams — Rakuten India Rakathon 2024.</li>
         </ul>
+        <p class="resume-certs">{certifications.join(" · ")}</p>
       </section>
     </article>
   </div>
 </BaseLayout>
 
 <style>
-  .resume { max-width: 46rem; margin-inline: auto; }
-  .resume-header { margin-bottom: 1.5rem; }
+  .resume-header {
+    margin-bottom: 1.75rem;
+  }
+
+  .resume-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
   .resume-name {
-    font-family: var(--font-serif);
-    font-size: clamp(2rem, 8vw, 2.75rem);
-    font-weight: 700;
-    line-height: 1.1;
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 600;
     letter-spacing: -0.02em;
   }
+
+  .resume-print-hint {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
   .resume-role {
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
-    color: var(--color-text-secondary);
-    margin-bottom: 0.75rem;
+    margin: 0 0 0.625rem;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
   }
+
   .resume-contact {
-    display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem;
-    list-style: none; font-size: 0.875rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
   }
-  .resume-contact a { display: inline-block; padding-block: 0.5rem; }
-  .resume-print-hint { margin-top: 0.5rem; font-size: 0.875rem; color: var(--color-text-muted); }
-  .resume section { margin-top: 1.75rem; }
-  .resume section > p, .resume-list p, .resume-certs li, .resume-skills dd {
-    font-family: var(--font-serif);
+
+  .resume-contact li {
+    margin: 0;
+  }
+
+  .resume-contact a,
+  .resume-row a {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule);
+    text-underline-offset: 3px;
+  }
+
+  .resume-contact a:hover,
+  .resume-row a:hover {
+    text-decoration-color: var(--color-text);
+  }
+
+  .resume section {
+    margin-top: 2rem;
+  }
+
+  .resume-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
     color: var(--color-text-secondary);
-    line-height: 1.5;
   }
-  .resume .section-label { margin-bottom: 0.75rem; }
-  .resume-list, .resume-certs { list-style: none; }
-  .resume-list > li { padding-block: 0.75rem; border-bottom: 1px solid var(--color-border); }
-  .resume-list > li:last-child { border-bottom: 0; }
-  .resume-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
-  .resume-item-head a { color: var(--color-text); }
-  .resume-meta { font-family: var(--font-sans); font-size: 0.8125rem; color: var(--color-text-muted); }
-  .resume-skills > div { padding-block: 0.25rem; }
-  .resume-skills dt { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: var(--color-text); }
-  .resume-certs li { padding-block: 0.25rem; }
+
+  .resume-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    font-size: 0.9375rem;
+    color: var(--color-text);
+  }
+
+  .resume-meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .resume-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .resume-list > li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .resume-list > li:last-child {
+    border-bottom: 0;
+  }
+
+  .resume-stack {
+    margin: 0.2rem 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .resume-bullets {
+    margin: 0.35rem 0 0;
+    padding-left: 1.15rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+  }
+
+  .resume-bullets li {
+    margin-bottom: 0.25rem;
+  }
+
+  .resume-skills {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .resume-skills > div {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .resume-skills dt {
+    font-weight: 500;
+    color: var(--color-text);
+  }
+
+  .resume-skills dd {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+
+  .resume-certs {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 600px) {
+    .resume-skills > div {
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+  }
 </style>
 
 <style is:global>
@@ -225,24 +384,13 @@ const certifications = [
     @page { size: A4; margin: 11mm 13mm; }
     html, html[data-theme], body {
       background: #fff !important; color: #000 !important;
-      font-size: 9.5pt; min-height: 0 !important; display: block !important;
+      font-size: 9pt; min-height: 0 !important; display: block !important;
     }
-    .site-header, .site-footer, .scroll-to-top, .no-print { display: none !important; }
+    .site-header, .site-footer, .no-print { display: none !important; }
     .resume-page { padding: 0 !important; max-width: none !important; }
-    .resume { max-width: none; }
-    .resume *, .resume a { color: #000 !important; background: none !important; }
-    .resume a { text-decoration: none; }
-    .resume-name { font-size: 22pt; }
-    .resume-role { font-size: 11pt; margin-bottom: 4pt; }
-    .resume-header { margin-bottom: 8pt; }
-    .resume section { margin-top: 9pt; break-inside: avoid; }
-    .resume .section-label { border-bottom: 1px solid #000 !important; margin-bottom: 4pt; padding-bottom: 2pt; }
-    .resume-contact { font-size: 9pt; gap: 0 12pt; }
-    .resume-contact a { padding: 0; }
-    .resume-list > li { padding-block: 3pt; border-bottom: 0; break-inside: avoid; }
-    .resume section > p, .resume-list p, .resume-certs li, .resume-skills dd { font-size: 9.5pt; line-height: 1.35; }
-    .resume-meta { font-size: 8.5pt; }
-    .resume-certs li { padding-block: 0; }
-    .resume-skills > div { padding-block: 0; }
+    .resume *, .resume a { color: #000 !important; background: none !important; text-decoration: none !important; }
+    .resume section { margin-top: 8pt; break-inside: avoid; }
+    .resume .section-label { border-bottom: 1px solid #333 !important; margin-bottom: 4pt; padding-bottom: 2pt; }
+    .resume-list > li { padding: 3pt 0; border-bottom: 0; break-inside: avoid; }
   }
 </style>

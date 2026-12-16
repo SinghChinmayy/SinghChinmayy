@@ -1,74 +1,23 @@
-/**
- * Page Metadata Configuration
- * 
- * Centralized SEO metadata for all static pages. Single source of truth
- * for titles and descriptions to ensure consistency across the site.
- * 
- * Usage:
- * ```astro
- * ---
- * import BaseLayout from '../layouts/BaseLayout.astro';
- * import SEO from '../components/SEO.astro';
- * import { pagesConfig } from '../pages.config';
- * ---
- * 
- * <BaseLayout>
- *   <SEO 
- *     slot="head"
- *     title={pagesConfig.projects.title}
- *     description={pagesConfig.projects.description}
- *   />
- *   <!-- Page content -->
- * </BaseLayout>
- * ```
- * 
- * @module pages.config
- */
-
-
-
-/**
- * Pages configuration object
- * 
- * Contains metadata for all static pages. Dynamic pages (like individual
- * project or article pages) generate their own metadata from content.
- */
 export const pagesConfig = {
-  /**
-   * Home page (/)
-   * Note: Home page uses siteConfig for title/description as it represents the site itself
-   */
   home: {
-    title: 'Home',
-    description: 'Early-career software engineer building backend systems, infrastructure, and developer tools while learning in public.',
+    title: 'Chinmay Singh',
+    description: 'Software engineer building backend systems, developer tools, and native apps.',
   },
-
-  /**
-   * Projects listing page (/projects)
-   */
   projects: {
     title: 'Projects',
-    description: 'Projects and case studies showing how I approach problems, make technical decisions, and build working systems.',
+    description: 'Software projects and case studies with technical decisions, evidence, and open limitations.',
     heading: 'Projects',
-    intro: 'A small set of systems projects, built to make backend decisions visible.',
+    intro: 'Things I built, why they exist, and what is actually verified.',
   },
-
-  /**
-   * Blog listing page (/blogs)
-   */
   writing: {
-    title: 'Blog',
-    description: 'Technical articles, notes, and things I\'ve learned from building software and studying computer science.',
-    heading: 'Blog',
-    intro: 'Notes on software architecture, backend systems, infrastructure, search, and lessons from building.',
+    title: 'Writing',
+    description: 'Articles on backend architecture, testing workflows, search pipelines, and engineering notes.',
+    heading: 'Writing',
+    intro: 'Articles on backend systems, testing workflows, and building from scratch.',
   },
-
-  /**
-   * Contact page (/contact)
-   */
   contact: {
     title: 'Contact',
-    description: 'Get in touch — happy to chat about projects, opportunities, or anything engineering.',
-    heading: 'Say Hello',
+    description: 'Get in touch about software engineering roles, projects, or systems work.',
+    heading: 'Contact',
   },
 } as const;

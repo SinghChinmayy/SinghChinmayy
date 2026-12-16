@@ -5,81 +5,55 @@ year: 2026
 duration: Ongoing
 teamSize: 1
 outcomeSummary: >-
-  Designed and built a modular NLP search pipeline from scratch with clean
-  separation between ingestion, preprocessing, and indexing — resulting in a
-  working inverted index and keyword lookup system ready for future enhancements
-  like ranking and semantic search. It remains a learning project, not a
-  production search service.
+  Modular Python search pipeline built from scratch (loading, NFKC
+  normalization, regex tokenization, and an inverted index for single-keyword
+  lookup). Learning project; ranking and semantic search are left for later
+  stages.
 overview: >-
-  Building a search engine from the ground up to deeply understand how
-  information retrieval works. The project focuses on creating a modular
-  pipeline architecture where each stage — loading, normalization, tokenization,
-  and indexing — is isolated and independently extensible. Currently at Stage 1
-  with a functional inverted index and basic keyword lookup.
+  A search pipeline written from scratch in Python to study how text retrieval
+  works without search libraries. Stage 1 separates file loading,
+  normalization, tokenization, and inverted indexing behind a small pipeline
+  interface and supports basic single-keyword lookup.
 problem: >-
-  Most developers use search as a black box. I wanted to understand how search
-  actually works under the hood — from raw text ingestion to query resolution.
-  The challenge was designing a system that is not just functional but
-  architecturally clean enough to grow into a full-featured search engine with
-  ranking, boolean queries, and eventually semantic search.
+  Search is usually treated as a black box. I wanted to build the path from raw
+  text files to an inverted index by hand so every trade-off—Unicode cleanup,
+  token boundaries, and index structure—was explicit.
 constraints:
-  - Solo project — all design and implementation decisions are self-directed
-  - Must be modular enough to support future features without rewriting
-  - >-
-    No external search libraries allowed — the goal is learning, not
-    convenience
-  - Python-only implementation for simplicity and rapid iteration
-  - Dataset starts small (text files) but architecture must support scaling
+  - Solo project with no external search libraries
+  - Python standard library only
+  - Local plain-text dataset for Stage 1
 approach: >-
-  Started with architecture before code. Designed a pipeline with clear
-  separation of concerns: loaders handle file I/O, processors handle text
-  normalization and tokenization, and the pipeline manager orchestrates the
-  flow. The main entry point acts as a coordinator that assigns document IDs and
-  builds the inverted index. This separation ensures each component can evolve
-  independently.
+  Separated file I/O (loaders), preprocessing (normalization and tokenization),
+  and indexing into separate modules coordinated by `main.py`, which assigns
+  document IDs and builds a term-to-doc-IDs inverted index.
 keyDecisions:
-  - decision: Pipeline architecture with isolated stages
+  - decision: Isolate loaders, normalizer, tokenizer, and index builder
     reasoning: >-
-      Separating loaders, processors, and indexing into distinct modules means
-      future upgrades (new file formats, better tokenizers, ranking algorithms)
-      only require changing one component. This is how production search engines
-      are structured.
+      Keeping file reading separate from text normalization and indexing means
+      changing the tokenizer or adding a new file loader later only touches one
+      module.
     alternatives:
-      - Single script approach (fast to write but impossible to maintain)
-      - Framework-based approach (overkill for learning purposes)
-  - decision: Regex-based tokenization over simple split
+      - Single-script prototype
+  - decision: Regex tokenization instead of str.split()
     reasoning: >-
-      Python's str.split() fails on edge cases like hyphenated words and
-      contractions. The regex pattern \b\w+(?:[-']\w+)*\b keeps hyphenated
-      words together and gives consistent tokenization, though the write-up shows
-      that contractions like "don't" still split into two tokens.
+      `str.split()` leaves punctuation attached to words. The pattern
+      `\b\w+(?:[-']\w+)*\b` keeps hyphenated words intact, though contractions
+      like "don't" still split into two tokens in Stage 1 output.
     alternatives:
-      - str.split() (too simplistic)
-      - NLTK tokenizer (external dependency, defeats learning purpose)
-  - decision: Set-based inverted index
+      - str.split()
+      - External NLP tokenizers (NLTK/spaCy)
+  - decision: Set-based inverted index for Stage 1
     reasoning: >-
-      Using sets for document ID storage automatically prevents duplicates and
-      provides O(1) membership testing. For the current stage, presence/absence
-      per document is sufficient — term frequency can be added later.
+      Mapping each term to a `set` of document IDs prevents duplicate entries
+      per document for presence/absence queries; term frequencies can be added
+      when ranking is implemented.
     alternatives:
-      - List-based index (allows duplicates, needs manual dedup)
-      - Dict with term frequency (premature optimization at this stage)
+      - Storing term-frequency maps prematurely
   - decision: Unicode NFKC normalization
     reasoning: >-
-      NFKC standardizes character representations across different encodings,
-      handling edge cases like accented characters in words such as "café" and
-      "naïve" that appear in real-world text.
+      Standardizes compatibility characters and accents before matching.
     alternatives:
-      - NFC normalization (less aggressive, misses compatibility characters)
-      - No normalization (would cause missed matches)
-  - decision: pathlib for file handling
-    reasoning: >-
-      pathlib provides a modern, expressive API for filesystem operations
-      compared to os.path. It makes the ingestion code more readable and
-      maintains consistency across platforms.
-    alternatives:
-      - os.path (older API, less readable)
-      - glob module (limited functionality)
+      - Raw string matching
 techStack:
   - Python
   - Regex
@@ -88,99 +62,74 @@ techStack:
 impact:
   metrics:
     - label: Pipeline Stages
-      value: '4 isolated modules (loader, normalizer, tokenizer, manager)'
+      value: 4 modules (loader, normalizer, tokenizer, manager)
     - label: Dataset
-      value: A small set of plain-text files in a local folder
-    - label: Planned Work
-      value: 13 future items listed in the Stage 1 checklist
+      value: Local plain-text files
     - label: Query Support
-      value: Single keyword lookup with document ID resolution
+      value: Single-keyword lookup with document IDs
   qualitative: >-
-    This project is fundamentally about understanding, not just building. By
-    constructing every component from scratch — text normalization, tokenization,
-    inverted indexing — I gained deep insight into how search engines actually
-    work. The modular architecture proved its value immediately: adding document
-    ID assignment and the inverted index did not require changes to the processing
-    pipeline. The system is now a solid foundation for adding TF-IDF ranking,
-    boolean queries, and eventually semantic search.
-learnings:
-  - >-
-    Architecture-first thinking pays off — designing the pipeline before writing
-    code prevented rewrites
-  - >-
-    Separation of concerns is not theoretical — it directly reduces debugging
-    time when adding features
-  - >-
-    Unicode handling matters immediately in real text, not just in edge cases
-  - >-
-    Regex tokenization reveals tradeoffs (e.g., "don't" splitting into "don"
-    and "t") that every search engine must address
-  - >-
-    Simple data structures (sets for inverted index) are often the right choice
-    before optimizing
-  - >-
-    File iteration order affects reproducibility — document IDs can change
-    between runs until paths are sorted, which is still on the checklist
+    Stage 1 establishes the core pipeline and working inverted index. Ranking
+    (TF-IDF/BM25), stopword filtering, and multi-word queries are next.
 challenge:
-  title: Tokenization decisions that the first stage records but does not settle
+  title: Tokenization trade-offs and non-deterministic document IDs
   paragraphs:
     - >-
-      Everything downstream depends on how text becomes tokens, so Stage 1 spent
-      its care there. The normalizer applies Unicode NFKC, standardizes line
-      endings, lowercases, and strips whitespace, and the tokenizer uses the
-      regex \b\w+(?:[-']\w+)*\b instead of str.split(), aiming to keep
-      hyphenated words and words with apostrophes together.
+      Using `\b\w+(?:[-']\w+)*\b` handles hyphenated words cleanly, but Stage 1
+      output still splits contractions like "don't" into "don" and "t".
     - >-
-      The write-up is candid that this is not solved: its output still turns
-      "don't" into "don" and "t", and "google's" into "google" and "s". It
-      records that as a tokenizer trade-off to revisit, not a bug fixed. The
-      same checklist lists sorted file paths as future work, because document
-      IDs come from file iteration order and can change between runs.
+      Document IDs currently come from `Path.iterdir()` order, which depends on
+      the filesystem and can vary across runs until file paths are sorted.
     - >-
-      This project has no recorded bug to report. The code is private, and I am
-      not claiming test results or measurements that I cannot show.
+      The code is private, so the Stage 1 write-up holds the code excerpts and
+      terminal output.
 evidenceLinks:
-  - label: Stage 1 write-up with code excerpts, outputs, and the checklist
+  - label: Stage 1 write-up with code excerpts and terminal output
     url: /blogs/search-engine-stage-1
 verifiedOn: '2026-11-23'
 limitations:
+  - Source repository is private; no public test suite or benchmarks yet
+  - Single-keyword lookup only (no ranking, boolean queries, or stemming)
+  - Document IDs are not yet sorted deterministically across runs
+learnings:
   - >-
-    The source code is private, so the only public evidence is the Stage 1
-    write-up; no tests or benchmarks are published
+    Separating text loading, normalization, and indexing makes each stage easy
+    to change without breaking the rest
   - >-
-    Stage 1 only: single-keyword lookup over a small set of text files, with no
-    ranking, boolean queries, stemming, or semantic search
+    Unicode normalization and regex boundaries immediately show real edge cases
+    on plain text
   - >-
-    Contractions such as "don't" still split into two tokens, and document IDs
-    can change between runs until file paths are sorted
-  - >-
-    Not a production search service; it was built to learn how retrieval works
+    Filesystem iteration order needs explicit sorting before assigning IDs
 featured: true
 status: ongoing
-order: 3
+order: 8
+domain: backend-systems
+showBodyFirst: true
 links:
   - label: Stage 1 write-up
     url: /blogs/search-engine-stage-1
 relatedProjects: []
 ---
+import { Image } from 'astro:assets';
+import tokensShot from '../writing/_assets/search-engine-stage-1/Screenshot from 2026-02-23 02-33-58.png';
+import searchShot from '../writing/_assets/search-engine-stage-1/Screenshot from 2026-02-23 02-45-33.png';
 
-The source code is private for now. The [Stage 1 write-up](/blogs/search-engine-stage-1) walks through the design with code excerpts.
+> Private repository for now—the [Stage 1 write-up](/blogs/search-engine-stage-1) covers the Python implementation and outputs.
 
----
+## Pipeline Architecture
 
-## Related Blogs
+Stage 1 isolates text loading, Unicode NFKC normalization, regex tokenization, document ID assignment, and set-based inverted indexing into independent modules:
 
-For a detailed walkthrough of the implementation with code examples and architectural diagrams, read the full article series:
+![NLP Search Engine pipeline: TxtLoader reads UTF-8 files via pathlib, TextNormalization applies NFKC and lowercasing, TextTokenize extracts regex word tokens, and main.py builds doc_table and an inverted index for O(1) keyword lookup.](./_assets/nlp-search-engine/architecture.svg)
 
-- **[Stage 1: Building the Pipeline](/blogs/search-engine-stage-1)** — Designing the modular architecture, implementing text normalization and tokenization, constructing the inverted index, and wiring up basic keyword search.
+## Terminal Output
 
-## What's Next
-
-The foundation is set. The next stages will focus on making search actually intelligent:
-
-- **Stopword removal** — Filtering out common words like "the" and "a" that add noise
-- **Stemming & lemmatization** — Reducing words to their root forms for better recall
-- **TF-IDF / BM25 ranking** — Moving beyond presence/absence to relevance scoring
-- **Boolean queries** — Supporting AND, OR, NOT operators for complex searches
-- **Multi-word queries** — Handling phrases and multi-term searches
-- **Semantic search** — Adding embedding-based similarity for meaning-aware retrieval
+<div class="screenshot-grid screenshot-grid--2">
+  <figure>
+    <Image src={tokensShot} alt="Terminal output printing normalized regex token lists for dinosaur dataset text files" />
+    <figcaption>Normalized &amp; tokenized documents</figcaption>
+  </figure>
+  <figure>
+    <Image src={searchShot} alt="Terminal keyword lookup returning matching document IDs from the inverted index" />
+    <figcaption>Inverted index keyword lookup</figcaption>
+  </figure>
+</div>

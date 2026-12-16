@@ -1,19 +1,8 @@
 ---
-/**
- * Engineering Note Page
- *
- * Renders one topic note or practice problem with the shared article layout.
- * Topic notes are at /notes/<subject>/<topic>; practice problems at
- * /notes/practice/<subject>/<NNN-slug>.
- *
- * @page
- */
-
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SEO from "../../components/SEO.astro";
 import StructuredData from "../../components/StructuredData.astro";
 import TableOfContents from "../../components/TableOfContents.astro";
-import ScrollToTop from "../../components/ScrollToTop.astro";
 import BackLink from "../../components/BackLink.astro";
 import ReadingWidthToggle from "../../components/ReadingWidthToggle.astro";
 import { getCollection, render, type CollectionEntry } from "astro:content";
@@ -25,7 +14,12 @@ export async function getStaticPaths() {
   const entries = await getCollection("notes");
   return entries.map((entry) => ({
     params: { slug: noteSlug(entry) },
-    props: { entry, siblings: entries.filter((other) => other.data.subject === entry.data.subject && other.id !== entry.id) },
+    props: {
+      entry,
+      siblings: entries.filter(
+        (other) => other.data.subject === entry.data.subject && other.id !== entry.id,
+      ),
+    },
   }));
 }
 
@@ -40,12 +34,12 @@ const { title, summary, subject, kind, status, difficulty, tags, created, update
 const isPractice = kind === "practice";
 const subjectName = subjectLabel(subject);
 const kicker = isPractice
-  ? `Practice · ${subjectName}${difficulty ? ` · ${difficulty}` : ""}`
-  : `Engineering notes · ${subjectName}`;
+  ? `practice · ${subjectName}${difficulty ? ` · ${difficulty}` : ""}`
+  : `notes · ${subjectName}`;
 const readingTime = getReadingTime(entry.body ?? "");
-/** Count of bullets under "## Resources I used" (books, articles, videos used for this note) */
-const resourcesSection = (entry.body ?? "").split(/^## Resources I used\s*$/m)[1]?.split(/^## /m)[0] ?? "";
-/** Each bullet: "- Kind: [Title](https://...) by Author, <portion>: <what it covers>" */
+
+const resourcesSection =
+  (entry.body ?? "").split(/^## Resources I used\s*$/m)[1]?.split(/^## /m)[0] ?? "";
 const resources = resourcesSection
   .split("\n")
   .map((line) => line.match(/^- (\w+): \[([^\]]+)\]\((https?:\/\/[^)\s]+)\)(.*)$/))
@@ -54,10 +48,9 @@ const resources = resourcesSection
     kind,
     title,
     url,
-    // "by Author, portion" without the trailing description, and without Markdown marks
     detail: rest.replace(/[`*_]/g, "").replace(/:\s.*$/, "").replace(/^[\s,]+/, "").trim(),
   }));
-const resourceCount = resources.length;
+
 const moreInSubject = siblings
   .filter((other) => other.data.kind === "note")
   .sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime())
@@ -104,11 +97,11 @@ const moreInSubject = siblings
           </span>
           <span aria-hidden="true">·</span>
           <span>{readingTime}</span>
-          {resourceCount > 0 && (
+          {resources.length > 0 && (
             <>
               <span aria-hidden="true">·</span>
               <a class="note-resources-link" href="#note-resources-title">
-                {resourceCount} {resourceCount === 1 ? "resource" : "resources"} used ↓
+                {resources.length} {resources.length === 1 ? "source" : "sources"} ↓
               </a>
             </>
           )}
@@ -125,7 +118,7 @@ const moreInSubject = siblings
 
     {resources.length > 0 && (
       <aside class="note-resources" aria-labelledby="note-resources-title">
-        <p class="note-resources-title" id="note-resources-title">Resources I used</p>
+        <p class="note-resources-title" id="note-resources-title">Resources used</p>
         <ul>
           {resources.map((r) => (
             <li>
@@ -143,49 +136,35 @@ const moreInSubject = siblings
     </article>
 
     <footer class="article-footer">
-      {
-        tags.length > 0 && (
-          <div class="article-topics">
-            <span class="topics-label">Topics</span>
-            <ul class="article-tags">
-              {tags.map((tag) => (
-                <li class="tag">{subjectLabel(tag)}</li>
-              ))}
-            </ul>
-          </div>
-        )
-      }
+      {tags.length > 0 && (
+        <div class="article-topics">
+          <span class="topics-label">Topics</span>
+          <ul class="article-tags">
+            {tags.map((tag) => (
+              <li class="tag">{subjectLabel(tag)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-      {
-        moreInSubject.length > 0 && (
-          <nav class="note-more" aria-label={`More ${subjectName} notes`}>
-            <span class="topics-label">More in {subjectName}</span>
-            <ul>
-              {moreInSubject.map((other) => (
-                <li><a href={noteHref(other)}>{other.data.title}</a></li>
-              ))}
-            </ul>
-          </nav>
-        )
-      }
+      {moreInSubject.length > 0 && (
+        <nav class="note-more" aria-label={`More ${subjectName} notes`}>
+          <span class="topics-label">More in {subjectName}</span>
+          <ul>
+            {moreInSubject.map((other) => (
+              <li><a href={noteHref(other)}>{other.data.title}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
-      <p class="note-source">
-        First written {formatNoteDate(created)}.
-      </p>
-
+      <p class="note-source">First written {formatNoteDate(created)}.</p>
       <BackLink href="/notes" text="All notes" />
     </footer>
   </div>
-
-  <ScrollToTop />
 </BaseLayout>
 
 <script>
-  /**
-   * Make every image in a note open full size in a new tab: notebook pages
-   * are too detailed to read at column width, and diagrams are easier to
-   * study zoomed in. Runs on each client-side navigation.
-   */
   function linkNoteImages() {
     document.querySelectorAll<HTMLImageElement>(".article-content--note img").forEach((img) => {
       if (img.closest("a")) return;
@@ -206,23 +185,21 @@ const moreInSubject = siblings
 <style>
   .note-more ul {
     list-style: none;
-    margin: 0.5rem 0 0;
+    margin: 0.4rem 0 0;
     padding: 0;
   }
 
   .note-more li {
     margin: 0;
-    padding: 0.4rem 0;
+    padding: 0.35rem 0;
     border-bottom: 1px solid var(--color-border);
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
+    font-size: 0.875rem;
   }
 
-  .note-more a,
-  .note-source a {
+  .note-more a {
     color: var(--color-text);
     text-decoration: underline;
-    text-decoration-color: var(--color-accent);
+    text-decoration-color: var(--color-rule);
     text-underline-offset: 3px;
   }
 
@@ -232,15 +209,9 @@ const moreInSubject = siblings
     text-decoration: none;
   }
 
-  .article-content--note :global(a.zoomable:focus-visible) {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 4px;
-  }
-
   .note-source {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
     color: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    line-height: 1.6;
   }
 </style>

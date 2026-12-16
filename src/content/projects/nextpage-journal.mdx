@@ -162,14 +162,21 @@ limitations:
     macOS only, built from source, and shipped outside the Mac App Store
 featured: false
 status: ongoing
-order: 4
+order: 9
+domain: infra-tools
+showBodyFirst: true
 repo: https://github.com/SinghChinmayy/ai-journal
 nowBuilding: A local-first Markdown journal for macOS that keeps every note as a plain .md file, with atomic autosave and conflict detection.
 relatedProjects: []
 ---
 
-Nextpage is an early-stage macOS app. Stage 1 is local only: it makes no AI requests
-and no sync requests, and both are planned rather than built.
+> Stage 1 local-first macOS app (no AI or sync requests yet). Fork of MiaoYan trimmed around journal-specific atomic save and outside-edit conflict rules.
+
+## Storage & Save-Safety Architecture
+
+Plain `.md` files in a user-selected folder are the only source of truth; HTML previews in `WKWebView` are derived read-only, while a file watcher and 1.5s debounced atomic autosave (flushed on note switch and quit) prevent silent overwrites:
+
+![Nextpage architecture: User-chosen folder of plain .md files accessed via security-scoped bookmark, monitored by file watcher and conflict detector, fed by 1.5s debounced atomic autosave from the AppKit editor and derived WKWebView GFM preview.](./_assets/nextpage-journal/architecture.svg)
 
 ## What's Built
 
