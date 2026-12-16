@@ -14,10 +14,10 @@ Software engineer and B.Tech Computer Science (AI) undergraduate at Manipal Inst
 ## Projects
 
 1. **[Kidney Care](https://github.com/SinghChinmayy/kidney-care-health-tracker)** (`2026 · Prototype`) — Offline-first Flutter + Drift/SQLite + Supabase PostgreSQL prototype with incremental cursor sync and Row-Level Security (not a medical product).
-2. **[Car Dealership Inventory System](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System)** (`2026`) — FastAPI, PostgreSQL, and React kata built red-green-refactor with atomic purchase concurrency and CI migrations ([live demo](https://car-dealership-inventory-umber.vercel.app)).
-3. **[ChaosLab](https://github.com/SinghChinmayy/chaoslab-petclinic)** (`2026`) — Guarded fault-injection framework for Spring PetClinic microservices (Docker Compose, Prometheus, Locust, Zipkin).
-4. **[Pewceps](https://chinmaysingh.me/projects/pewceps)** (`2026 · Active, private`) — Offline-first Kotlin/Jetpack Compose Android tracker paired with a self-hosted Node/Fastify + PostgreSQL 17 (TimescaleDB + pgvector) sync server.
-5. **[Sticky](https://sticky.chinmaysingh.me)** (`2026 · Active, private`) — Electron desktop learning companion with procedural stickman animation and PDF Q&A.
+2. **[ChaosLab](https://github.com/SinghChinmayy/chaoslab-petclinic)** (`2026`) — Guarded fault-injection framework for Spring PetClinic microservices (Docker Compose, Prometheus, Locust, Zipkin).
+3. **[Pewceps](https://chinmaysingh.me/projects/pewceps)** (`2026 · Active, private`) — Offline-first Kotlin/Jetpack Compose Android tracker paired with a self-hosted Node/Fastify + PostgreSQL 17 (TimescaleDB + pgvector) sync server.
+4. **[Sticky](https://sticky.chinmaysingh.me)** (`2026 · Active, private`) — Electron desktop learning companion with procedural stickman animation and PDF Q&A.
+5. **[Car Dealership Inventory System](https://github.com/SinghChinmayy/Kata-Car-Dealership-Inventory-System)** (`2026`) — FastAPI, PostgreSQL, and React kata built red-green-refactor with atomic purchase concurrency and CI migrations ([live demo](https://car-dealership-inventory-umber.vercel.app)).
 6. **[Muse](https://github.com/SinghChinmayy/Muse)** (`2026`) — Open-source Swift macOS menu bar utility turning the Magic Mouse surface into a small trackpad (79 unit tests, 100% core coverage).
 7. **[Homelab](https://github.com/SinghChinmayy/homelab)** (`2025 – Present`) — Multi-node setup across Raspberry Pi, Linux, and AWS over WireGuard/Tailscale with Docker Compose, Caddy, Prometheus, and Loki.
 8. **[NLP Search Engine](https://chinmaysingh.me/projects/nlp-search-engine)** (`2026 · Private`) — Modular Python ingestion, NFKC normalization, regex tokenization, and inverted index ([write-up](https://chinmaysingh.me/blogs/search-engine-stage-1)).
