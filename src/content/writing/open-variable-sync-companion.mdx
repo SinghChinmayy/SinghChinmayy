@@ -1,0 +1,81 @@
+---
+title: "Open Variable Sync Companion: an Android app for Open Wearables"
+description: "Download the signed Android preview, connect your own Open Wearables server, and read the setup steps, privacy details and current limitations."
+publishDate: 2026-12-20
+tags: [android, open-source, self-hosting]
+draft: false
+---
+
+import CompanionDownload from '../../components/CompanionDownload.astro';
+
+I wanted a separate Android app with one job: read permitted health data from the phone and send it to my Open Wearables server. I built **Open Variable Sync Companion** around the official Open Wearables Android SDK for that purpose.
+
+It's an independent, open-source app with a downloadable APK. It isn't affiliated with Open Wearables or The Momentum. Open Wearables also [offers its own Connect App for iOS and Android](https://openwearables.io/platform/connect-app); this project is a separate client, not a claim that an official Android option doesn't exist.
+
+<CompanionDownload />
+
+## What the app does
+
+The data path is **Health Connect → the Android companion → your Open Wearables server**. Health Connect holds records written by compatible health and fitness apps. This companion requests access to those records and uses the upstream SDK to upload supported data to the server you configure.
+
+The app has controls to connect, grant health access, start background sync, refresh sync status, pause and disconnect. It does not add a health dashboard or analytics. Android controls when background work runs; there is no guaranteed sync interval.
+
+## Before installing
+
+You'll need:
+
+- Android 10 or newer, with Health Connect available on the device. Health Connect is built into Android 14 and newer; older supported devices need it installed separately.
+- A running Open Wearables server reachable from your phone over HTTPS.
+- An existing Open Wearables user ID and an API key for that server.
+- Health data in Health Connect, written by another compatible app.
+
+This repository contains the phone app, not a server or Docker image. Use the [Open Wearables repository](https://github.com/the-momentum/open-wearables) for server deployment instructions.
+
+## Install and connect
+
+1. Download the APK using the button above. Open it on your Android device and allow installation from that source if Android asks.
+2. Open **Open Variable Sync Companion**.
+3. Enter the server's HTTPS base URL, your Open Wearables user ID and API key, then tap **Connect**. Saving credentials does not by itself verify a successful upload.
+4. Tap **Grant health access** and review the Health Connect permission request.
+5. Tap **Start sync**. Use **Refresh sync status** to inspect the SDK's status, and check your server for received records.
+6. Use **Pause sync** to stop background sync, or **Disconnect** to remove the local session.
+
+The current setup uses a server API key, which can have broad privileges. Start with a trusted test deployment. A more limited sign-in flow is future work.
+
+If you installed the first debug preview, uninstall it before installing the release APK. The certificates differ, so Android cannot install one over the other. Uninstalling clears local app state; you will need to reconnect and grant permissions again.
+
+## Data coverage and privacy
+
+The app requests SDK data types covering activity, energy, heart and respiratory measurements, body measurements, blood pressure and glucose, nutrition, sleep and workouts. This does **not** mean every record on your phone is uploaded: coverage depends on the SDK's mappings, the records available in Health Connect, your permissions and Android's history limits. This version selects Health Connect only, even though the upstream SDK also includes Samsung Health support.
+
+The SDK stores credentials in encrypted local storage. App backups and unencrypted HTTP traffic are disabled. Health data is sent to the HTTPS server you configure. The companion adds no analytics. Disconnecting does not delete records already uploaded; manage those on your server. You can also revoke access in Health Connect's permission settings.
+
+## What has been checked
+
+The debug and release builds complete. The dedicated release certificate verifies with Android's APK signing tool. Android lint reports eight warnings and no errors, and the upstream SDK's 43 unit tests pass.
+
+**A complete device-to-server sync and emulator flow have not yet been verified.** Those SDK tests do not prove this app works end to end. This is an early preview for testing, not a production-ready release or a Play Store listing.
+
+For the downloadable release, the APK SHA-256 is:
+
+```text
+5891ba249511ccda7a1c7d9cb2ef8aa8b220e804aa7fc5cead927733bf10917c
+```
+
+## Build from source
+
+Clone the repository with its pinned SDK submodule:
+
+```sh
+git clone --recurse-submodules https://github.com/SinghChinmayy/open-variable-sync-companion.git
+cd open-variable-sync-companion
+./gradlew :app:assembleDebug :sdk:testDebugUnitTest
+```
+
+Use JDK 17 or newer and configure the Android SDK location in `local.properties`. See the README for release-signing configuration. Your own signing key will produce an APK with a different certificate from the published release.
+
+The companion code is MIT licensed. Dependencies retain their own licenses, including the Samsung binaries bundled upstream. An AI coding agent helped write the initial app, configure builds and prepare documentation; the sync engine is the upstream SDK.
+
+## Feedback
+
+If you're running Open Wearables with Health Connect, I'd like to compare setups and test a full upload. Report problems in the [companion repository](https://github.com/SinghChinmayy/open-variable-sync-companion/issues) or join the [upstream discussion](https://github.com/the-momentum/open-wearables/discussions/2225). Include your Android version and the step that failed, but leave out API keys and personal health records.
