@@ -3,6 +3,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import SEO from "../../components/SEO.astro";
 import StructuredData from "../../components/StructuredData.astro";
 import BackLink from "../../components/BackLink.astro";
+import ProductHuntBadge from "../../components/ProductHuntBadge.astro";
 import RelatedContent from "../../components/RelatedContent.astro";
 import ImpactMetrics from "../../components/ImpactMetrics.astro";
 import WalkthroughIndex from "../../components/WalkthroughIndex.astro";
@@ -173,6 +174,7 @@ const readingTime = formatReadingTime(calculateReadingTime(allText));
           ))}
         </ul>
       )}
+      {project.id === "sticky" && <ProductHuntBadge />}
     </header>
 
     {hasWalkthrough && (
